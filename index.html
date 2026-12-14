@@ -147,7 +147,9 @@ button svg{flex:none}
 <style>
 #veil{position:fixed;inset:0;background:rgba(29,29,27,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 #sheet{width:100%;max-width:520px;max-height:90dvh;overflow:auto;background:var(--paper) var(--tex) center/512px;border-top:2px solid var(--ink);border-radius:20px 20px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 18px);box-shadow:inset 0 3px 0 var(--paper),inset 0 4px 0 var(--ink)}
+#sheet{position:relative}
 #sheet p{margin:6px 0}
+#sheet .back{position:absolute;top:12px;left:12px;min-height:34px;padding:4px 10px 4px 8px;font-size:13px;gap:4px;border-width:1.5px;opacity:.8;z-index:2}
 #sheet.full{max-height:100dvh;height:100dvh;border-radius:0;max-width:none;padding-top:calc(env(safe-area-inset-top) + 18px)}
 .center{text-align:center}
 .pic{display:flex;justify-content:center;margin:2px 0 8px}
@@ -409,7 +411,13 @@ function undo() {
   if (G.fight) renderFight(); else if (G.pend) openDestiny();
 }
 // Revenir au tour du héros précédent (fin de tour par erreur)
-function undoAny() { if (G.undo && G.undo.length) undo(); else if (G.turnUndo) undoTurn(); }
+function undoAny() { if (G.undo && G.undo.length) undo(); else if (G.turnUndo) confirmUndoTurn(); }
+// Revenir au tour précédent annule tout un tour : on demande confirmation
+function confirmUndoTurn() {
+  const who = G.recap ? G.recap.who : 'précédent';
+  sheet(`<h2 class="center">Revenir au tour de ${esc(who)} ?</h2><p class="center">${esc(cur().name)} n’a encore rien fait. On revient à la fin du tour de ${esc(who)}, comme s’il n’avait pas encore terminé.</p>
+    <div class="row"><button class="main" onclick="closeSheet()">Non, continuer</button><button onclick="undoTurn()">Oui, revenir</button></div>`);
+}
 function undoTurn() {
   if (!G.turnUndo) return;
   G = JSON.parse(G.turnUndo);
@@ -417,7 +425,8 @@ function undoTurn() {
   say(`Retour au tour de ${cur().name}.`);
   render(); save();
 }
-const undoBtn = (label = 'Reculer') => G.undo && G.undo.length ? `<button onclick="undo()">${ic('swap', 18)} ${label}</button>` : '';
+// Petit bouton de retour dans le coin de la fenêtre, loin des boutons de jeu
+const undoBtn = () => G.undo && G.undo.length ? `<button class="back" onclick="undo()" aria-label="Reculer">${ic('undo', 18)}<span>Reculer</span></button>` : '';
 
 // ================= Bandeaux et conseils =================
 let toastT = 0;
@@ -548,7 +557,7 @@ function handoff() {
   sheet(`${recapHtml()}${G.alert ? `<div class="box frame" style="display:flex;gap:10px;align-items:center;margin:0 0 10px">${por(DRAGON.img, '#1d1d1b', 48)}<p style="margin:0">${esc(G.alert)}</p></div>` : ''}<p class="center small" style="margin:0">Passe le téléphone à</p><h2 class="center" style="font-size:36px;color:${p.color}">${esc(p.name)}</h2><div class="pic">${heroPor(p, 110)}</div>
     <div class="pic">${heartsRow(p, 24)}</div>
     <div class="box frame"><b class="t" style="font-size:19px">${H.n}${p.cursed ? ' · maudit' : ''}</b><p class="small" style="margin:4px 0 0;${p.cursed ? 'text-decoration:line-through' : ''}">${H.p}</p>${p.cursed ? `<p style="color:var(--blood);margin:6px 0 0">${ic('skull', 18, 'none', 'var(--blood)')} La malédiction lui retire son pouvoir jusqu’à la prochaine fontaine.</p>` : ''}</div>
-    <div class="col"><button class="main" onclick="closeSheet()">C’est parti</button>${G.turnUndo ? `<button onclick="undoTurn()">${ic('swap', 18)} Oups, revenir au tour de ${esc(G.recap ? G.recap.who : 'précédent')}</button>` : ''}</div>`);
+    <div class="col"><button class="main" onclick="closeSheet()">C’est parti</button></div>`);
 }
 function endTurn() {
   if (!G || G.over) return;
