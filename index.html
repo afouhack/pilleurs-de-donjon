@@ -155,6 +155,7 @@ button svg{flex:none}
 #mapWrap{flex:1;min-height:0;overflow:auto;position:relative;background:var(--mapbg,#f3ecdc) var(--tex) repeat;background-size:512px;background-attachment:local}
 #map svg{display:block}
 .lit rect{fill:var(--pc,#3f6b4a);fill-opacity:.24}
+.lit rect.far{fill-opacity:.1}
 .wl{stroke:var(--wall,var(--ink));stroke-linecap:round;fill:none}
 .ini{text-anchor:middle;dominant-baseline:central;fill:var(--paper);font-family:var(--text);font-weight:800}
 .hit{fill:transparent}
@@ -165,6 +166,7 @@ button svg{flex:none}
 .gh.on{cursor:pointer}
 .gh.on rect:first-child{fill:var(--pc,#3f6b4a);fill-opacity:.2;stroke:var(--pc,#3f6b4a);stroke-width:3;animation:dash 1.1s linear infinite}
 .gh.on text{fill:var(--pc,#3f6b4a)}
+.gh.far rect:first-child{fill-opacity:.08;stroke-width:2;animation:none}
 #mapArea{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
 #zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;z-index:4;border:1.5px solid var(--ink2);border-radius:999px;background:var(--glass,rgba(246,241,228,.88));box-shadow:0 1px 4px rgba(29,29,27,.18);overflow:hidden}
 #zoom button{width:40px;min-height:40px;height:40px;padding:0;border:0;border-radius:0;background:transparent;color:var(--ink2)}
@@ -227,6 +229,8 @@ button svg{flex:none}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%}
 .nb-row{display:flex;align-items:center;gap:10px;margin-top:8px}
 .nb-row .t{font-size:19px}
+.handoff{display:flex;align-items:center;gap:14px;justify-content:center}
+.recap p.small{font-size:15px}
 .startbar{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin:10px -18px calc(-18px - env(safe-area-inset-bottom));padding:10px 18px calc(env(safe-area-inset-bottom) + 12px);background:var(--paper) var(--tex) center/512px;border-top:1.5px solid var(--line)}
 .startbar button{width:100%}
 .pl .top{display:flex;gap:8px;align-items:center}
@@ -252,7 +256,7 @@ button svg{flex:none}
 .score{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .score .n{flex:1;font-weight:600}
 .score b{font:800 22px var(--text)}
-#toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-10px);z-index:30;display:flex;align-items:center;gap:10px;width:min(90vw,440px);padding:10px 16px;border:2px solid var(--ink);border-radius:14px;background:var(--paper) var(--tex) center/512px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-10px);z-index:30;display:flex;align-items:center;gap:10px;width:min(90vw,440px);padding:10px 16px;border:2px solid var(--ink);border-radius:14px;background:var(--paper) var(--tex) center/512px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 #toast svg{flex:none;width:26px;height:26px}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast.power{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold),0 6px 20px rgba(0,0,0,.25)}
@@ -454,6 +458,46 @@ let lastCenter = '';
 let lastOrigin = null;   // coin haut-gauche de la carte au dernier dessin, pour qu'elle ne glisse pas quand elle s'agrandit
 let lastW = 0;
 let lastPawnPos = {}, lastPawnSub = 0;
+// Animations : le pion glisse d'une salle à l'autre et la vue se recentre en même temps,
+// image par image (requestAnimationFrame) ; un nouveau dessin de la carte ne coupe pas le mouvement
+const pawnAnim = {};
+const PAWN_MS = 650;
+let cam = null, animOn = false;
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+// Décalage du pion par rapport à sa place finale, à l'instant « now »
+function pawnOffset(A, now) {
+  const k = Math.min(1, (now - A.t0) / A.ms), e = ease(k);
+  if (!A.pts) return [A.dx * (1 - e), A.dy * (1 - e) - A.hop * Math.sin(Math.PI * k)];
+  // le long du chemin : départ et arrivée en douceur, vitesse régulière entre les deux
+  let d = A.len * (k < .5 ? walkEase(k) : walkEase(k)), i = 0;
+  while (i < A.seg.length - 1 && d > A.seg[i]) d -= A.seg[i++];
+  const a = A.pts[i], b = A.pts[i + 1], f = A.seg[i] ? Math.min(1, d / A.seg[i]) : 1;
+  return [a[0] + (b[0] - a[0]) * f - A.tx, a[1] + (b[1] - a[1]) * f - A.ty];
+}
+// accélère sur les 15 premiers %, vitesse constante, ralentit sur les 15 derniers %
+function walkEase(k) { const a = .15, v = 1 / (1 - a); if (k < a) return v * k * k / (2 * a); if (k > 1 - a) { const r = 1 - k; return 1 - v * r * r / (2 * a); } return v * (k - a / 2); }
+function pawnFrame(id, now) {
+  const A = pawnAnim[id], g = document.querySelector(`#map .pawn[data-id="${id}"]`);
+  const done = now - A.t0 >= A.ms, [dx, dy] = done ? [0, 0] : pawnOffset(A, now);
+  if (g) { if (done) g.removeAttribute('transform'); else g.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`); }
+  if (done) delete pawnAnim[id];
+}
+function animLoop(now) {
+  for (const id in pawnAnim) pawnFrame(id, now);
+  if (cam && now >= cam.t0) {
+    const w = document.getElementById('mapWrap');
+    if (cam.fx === null) { cam.fx = w.scrollLeft; cam.fy = w.scrollTop; }   // départ depuis la vue réelle, au moment où elle bouge
+    const k = Math.min(1, (now - cam.t0) / cam.dur), e = ease(k);
+    w.scrollLeft = cam.fx + (cam.tx - cam.fx) * e; w.scrollTop = cam.fy + (cam.ty - cam.fy) * e;
+    if (k >= 1) cam = null;
+  }
+  if (cam || Object.keys(pawnAnim).length) requestAnimationFrame(animLoop); else animOn = false;
+}
+const kick = () => { if (!animOn) { animOn = true; requestAnimationFrame(animLoop); } };
+function camTo(left, top, dur, delay = 0) {
+  cam = { fx: null, fy: null, tx: left, ty: top, t0: performance.now() + delay, dur }; kick();
+}
+const camStop = () => { cam = null; };
 
 const cur = () => G.players[G.turn.p];
 const tileAt = (x, y) => G.tiles[K(x, y)];
@@ -537,6 +581,8 @@ const undoBtn = () => G.undo && G.undo.length ? `<button class="back" onclick="u
 // ================= Bandeaux et conseils =================
 let toastT = 0;
 function toast(text, kind = 'power', ms = 2800, pic) {
+  const wait = moveUntil - performance.now();
+  if (wait > 0) return void setTimeout(() => toast(text, kind, ms, pic), wait);
   const el = document.getElementById('toast');
   el.className = 'show ' + kind; el.innerHTML = `${kind === 'tip' ? ic('door', 20) : kind === 'tool' ? objImg(pic || theme().tool.img, 24) : ic('dice', 20)}<span>${esc(tx(text))}</span>`;
   clearTimeout(toastT); toastT = setTimeout(() => el.className = '', ms);
@@ -551,8 +597,17 @@ function hint(key, text) {
 const powerToast = (p, txt) => toast(`${heroOf(p).n} : ${txt}`);
 
 // ================= Fenêtres =================
-function sheet(html, full, keep) { const s = document.getElementById('sheet'), top = s.scrollTop; s.innerHTML = tx(html); s.classList.toggle('full', !!full); s.scrollTop = keep ? top : 0; document.getElementById('veil').classList.remove('hidden'); }
-function closeSheet() { document.getElementById('veil').classList.add('hidden'); }
+// Une fenêtre qui s'ouvre pendant le pas du héros attend la fin du pas : on voit d'abord le héros arriver
+let moveUntil = 0, sheetT = 0, sheetWaiting = false;
+function sheet(html, full, keep) {
+  clearTimeout(sheetT);
+  const wait = moveUntil - performance.now();
+  if (wait > 0 && document.getElementById('veil').classList.contains('hidden')) { sheetWaiting = true; sheetT = setTimeout(() => sheet(html, full, keep), wait); return; }
+  sheetWaiting = false;
+  showSheet(html, full, keep);
+}
+function showSheet(html, full, keep) { const s = document.getElementById('sheet'), top = s.scrollTop; s.innerHTML = tx(html); s.classList.toggle('full', !!full); s.scrollTop = keep ? top : 0; document.getElementById('veil').classList.remove('hidden'); }
+function closeSheet() { clearTimeout(sheetT); sheetWaiting = false; document.getElementById('veil').classList.add('hidden'); }
 
 // ================= Démarrage =================
 let setup = null;
@@ -660,10 +715,10 @@ function recapHtml() {
 function handoff() {
   if (G.players.filter(active).length < 2 || G.over || cur().caught) return;
   const p = cur(), H = heroOf(p);
-  sheet(`${recapHtml()}${G.alert ? `<div class="box frame" style="display:flex;gap:10px;align-items:center;margin:0 0 10px">${por(DRAGON.img, '#1d1d1b', 48)}<p style="margin:0">${esc(G.alert)}</p></div>` : ''}<p class="center small" style="margin:0">Passe le téléphone à</p><h2 class="center" style="font-size:36px;color:${p.color}">${esc(p.name)}</h2><div class="pic">${heroPor(p, 110)}</div>
-    <div class="pic">${heartsRow(p, 24)}</div>
-    <div class="box frame"><b class="t" style="font-size:19px">${H.n}${p.cursed ? ' · maudit' : ''}</b><p class="small" style="margin:4px 0 0;${p.cursed ? 'text-decoration:line-through' : ''}">${H.p}</p>${p.cursed ? `<p style="color:var(--blood);margin:6px 0 0">${ic('skull', 18, 'none', 'var(--blood)')} La malédiction lui retire son pouvoir jusqu’à la prochaine fontaine.</p>` : ''}</div>
-    <div class="col"><button class="main" onclick="closeSheet()">C’est parti</button></div>`);
+  sheet(`<div class="handoff">${heroPor(p, 76)}<div><p class="small" style="margin:0">Passe le téléphone à</p><h2 style="font-size:30px;margin:0;color:${p.color}">${esc(p.name)}</h2><div>${heartsRow(p, 18)}</div></div></div>
+    <p class="small center" style="margin:6px 0 10px"><b>${H.n}</b> · ${p.cursed ? `<span style="color:var(--blood)">${ic('skull', 15, 'none', 'var(--blood)')} pouvoir perdu jusqu’à la fontaine</span>` : H.s}</p>
+    ${G.alert ? `<div class="box frame" style="display:flex;gap:10px;align-items:center;margin:0 0 10px">${por(DRAGON.img, '#1d1d1b', 40)}<p style="margin:0">${esc(G.alert)}</p></div>` : ''}${recapHtml()}
+    <div class="startbar"><button class="main" style="width:100%" onclick="closeSheet()">C’est parti</button></div>`);
 }
 function endTurn() {
   if (!G || G.over) return;
@@ -728,6 +783,53 @@ function targets() {
   return out;
 }
 
+// Salles déjà découvertes qu'on peut atteindre en plusieurs pas ce tour-ci (sans traverser de monstre ni d'obstacle infranchissable)
+function farTargets() {
+  const out = new Map();
+  if (!G || G.over || G.fight || G.pend || mode) return out;
+  const p = cur(), T = G.turn; if (T.done || T.left < 2) return out;
+  const start = K(p.x, p.y), prev = { [start]: null }, dist = { [start]: 0 }, q = [here(p)], ghostPrev = {}, ghostD = {};
+  while (q.length) {
+    const t = q.shift(), k = K(t.x, t.y), d = dist[k];
+    if (d >= T.left) continue;
+    // on ne traverse pas une salle avec un monstre ou le dragon : on peut seulement s'y arrêter
+    if (k !== start && ((t.token && MON[t.token]) || (G.drag && G.drag.x === t.x && G.drag.y === t.y))) continue;
+    for (const dd in DIRS) {
+      const nx = t.x + DIRS[dd][0], ny = t.y + DIRS[dd][1], n = tileAt(nx, ny);
+      if (!n) {
+        // Salle inconnue (point d'interrogation) au bout d'un chemin connu : on peut la viser si les pas suffisent
+        const gk = K(nx, ny);
+        if (t.ex[dd] && d + 1 >= 2 && !(gk in dist) && !ghostPrev[gk]) { ghostPrev[gk] = k; ghostD[gk] = d + 1; }
+        continue;
+      }
+      const nk = K(n.x, n.y); if (nk in dist) continue;
+      if (!t.ex[dd] || !n.ex[OPP[dd]] || !canPass(p, n)) continue;
+      dist[nk] = d + 1; prev[nk] = k; q.push(n);
+    }
+  }
+  const pathTo = k => { const path = []; let c = k; while (c !== start) { path.unshift(c); c = prev[c]; } return path; };
+  for (const k in dist) if (dist[k] >= 2) out.set(k, pathTo(k));
+  for (const gk in ghostPrev) out.set(gk, [...pathTo(ghostPrev[gk]), gk]);
+  return out;
+}
+let walking = false, walkPts = null;
+function walkTo(path) {
+  const p = cur(), keys = [K(p.x, p.y)];
+  walking = true;
+  try {
+    while (path.length) {
+      if (G.fight || G.over || G.turn.done || G.turn.left <= 0 || sheetWaiting || !document.getElementById('veil').classList.contains('hidden')) break;
+      const [x, y] = path.shift().split(',').map(Number), last = !path.length, before = K(p.x, p.y);
+      tap(x, y, !last);
+      if (K(p.x, p.y) === before) break;          // pas refusé ou combat à confirmer : on s'arrête là
+      keys.push(K(p.x, p.y));
+    }
+  } finally { walking = false; }
+  // Un seul glissement, à vitesse régulière, par toutes les salles traversées
+  walkPts = { id: p.id, keys };
+  render(); walkPts = null;
+}
+
 // Chances de gagner : dés + bonus doivent dépasser la force (la voleuse gagne aussi à égalité)
 function winChance(p, f, bonus) {
   const faces = pw(p) === 'spadassin' ? [2,3,4,5,6] : [1,2,3,4,5,6];
@@ -750,7 +852,7 @@ function tap(x, y, sure) {
   if (mode === 'heal') return healAt(x, y);
   if (mode === 'carte') return mapAt(x, y);
   const t = targets().find(o => o.x === x && o.y === y);
-  if (!t) return;
+  if (!t) { if (!sure) { const path = farTargets().get(K(x, y)); if (path) walkTo(path); } return; }
   const dest = tileAt(x, y);
   if (!sure && dest && ((dest.token && MON[dest.token]) || (G.drag && G.drag.x === x && G.drag.y === y)) && canPass(cur(), dest)) return previewFight(x, y);
   pushUndo();
@@ -769,6 +871,7 @@ function tap(x, y, sure) {
     return sheet(`<div class="pic"><img src="sprites/${O.img}.png" alt="" style="width:120px"> ${objImg(T.img, 64)}</div><h2 class="center">${O.N}</h2><p class="center">${O.txt} Il faut ${T.n} pour passer. Cherche-${la(T)} dans les autres salles${G.players.length > 1 ? `, ou demande-${la(T)} à un autre héros` : ''}.</p><div class="col"><button class="main" onclick="closeSheet()">Compris</button></div>`);
   }
   if (tile.obst) toast(`${OBST(tile.obst).ok} : ${TOOL(tile.obst).txt}.`, 'tool', 2800, TOOL(tile.obst).img);
+  moveUntil = performance.now() + PAWN_MS + 80;
   p.x = x; p.y = y;
   if (t.portal) say(`${p.name} passe par le portail.`);
   else if (t.astral) { say(`${p.name} traverse le mur par magie.`); powerToast(p, 'marche astrale, il traverse le mur !'); }
@@ -1478,6 +1581,7 @@ function zoom(s) { const w = document.getElementById('mapWrap'); zoomTo(SUB + s 
 function zoomTo(n, fx, fy) {
   n = Math.max(SUB_MIN, Math.min(SUB_MAX, Math.round(n)));
   if (!G || n === SUB) return;
+  camStop();
   const w = document.getElementById('mapWrap'), C0 = M * SUB, C1 = M * n;
   const ux = (w.scrollLeft + fx - padOf(C0)) / C0, uy = (w.scrollTop + fy - padOf(C0)) / C0;
   SUB = n;
@@ -1493,6 +1597,8 @@ function zoomTo(n, fx, fy) {
   const mid = e => { const r = w.getBoundingClientRect(); return [(e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top]; };
   // Pendant le geste, la carte est seulement agrandie à l'écran ; elle est redessinée au lâcher des doigts
   const map = document.getElementById('map');
+  w.addEventListener('touchstart', camStop, { passive: true });
+  w.addEventListener('wheel', camStop, { passive: true });
   w.addEventListener('touchstart', e => {
     if (e.touches.length !== 2) return;
     const [fx, fy] = mid(e);
@@ -1521,6 +1627,7 @@ function zoomTo(n, fx, fy) {
   let drag = null, moved = false;
   w.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    camStop();
     drag = { x: e.clientX, y: e.clientY, sl: w.scrollLeft, st: w.scrollTop }; moved = false;
   });
   window.addEventListener('pointermove', e => {
@@ -1573,7 +1680,7 @@ function render() {
   document.getElementById('myDelta').innerHTML = badges(deltas(p, snap[p.id]));
 
   // Carte : chaque case du jeu est une salle de 5 × 5 dalles gravées, entourée de roche hachurée
-  const tg = targets(), tgK = new Set(tg.map(o => K(o.x, o.y)));
+  const tg = targets(), tgK = new Set(tg.map(o => K(o.x, o.y))), farK = farTargets();
   if (mode === 'heal') Object.values(G.tiles).filter(t => t.fountain).forEach(t => tgK.add(K(t.x, t.y)));
   if (mode === 'carte') Object.values(G.tiles).filter(t => mapOk(p, t)).forEach(t => tgK.add(K(t.x, t.y)));
   const ghosts = new Set();
@@ -1602,6 +1709,7 @@ function render() {
       const gx = t.x * M + i, gy = t.y * M + j, h = hash(gx, gy), fx = (h >> 3) & 1 ? -1 : 1, fy = (h >> 4) & 1 ? -1 : 1;
       floor += `<image href="sprites/${floorSrc(h)}" x="${-SUB / 2}" y="${-SUB / 2}" width="${SUB}" height="${SUB}" preserveAspectRatio="none" transform="translate(${px + SUB / 2} ${py + SUB / 2}) scale(${fx} ${fy})"/>`;
       if (on) lit += `<rect x="${px}" y="${py}" width="${SUB}" height="${SUB}"/>`;
+      else if (farK.has(k)) lit += `<rect class="far" x="${px}" y="${py}" width="${SUB}" height="${SUB}"/>`;
       for (const [d, dx, dy] of SIDES) {
         const ni = i + dx, nj = j + dy, out = ni < 0 || nj < 0 || ni >= M || nj >= M;
         const mid = (d === 'N' || d === 'S') ? i === 2 : j === 2;
@@ -1655,8 +1763,8 @@ function render() {
     for (const k of picks.splice(0)) hits += `<g class="pick" onclick="${k.a}"><circle cx="${k.x}" cy="${k.y}" r="${k.r}"/></g>`;
   }
   for (const k of ghosts) {
-    const [x, y] = k.split(',').map(Number), X = ox(x), Y = oy(y), on = tgK.has(k);
-    hits += `<g class="gh${on ? ' on' : ''}" onclick="tap(${x},${y})"><rect x="${X + SUB * .8}" y="${Y + SUB * .8}" width="${C - 1.6 * SUB}" height="${C - 1.6 * SUB}" rx="10"/><text x="${X + C / 2}" y="${Y + C / 2}" font-size="${SUB * 1.5}">?</text><rect x="${X}" y="${Y}" width="${C}" height="${C}" fill="transparent"/></g>`;
+    const [x, y] = k.split(',').map(Number), X = ox(x), Y = oy(y), on = tgK.has(k), far = !on && farK.has(k);
+    hits += `<g class="gh${on ? ' on' : far ? ' on far' : ''}" onclick="tap(${x},${y})"><rect x="${X + SUB * .8}" y="${Y + SUB * .8}" width="${C - 1.6 * SUB}" height="${C - 1.6 * SUB}" rx="10"/><text x="${X + C / 2}" y="${Y + C / 2}" font-size="${SUB * 1.5}">?</text><rect x="${X}" y="${Y}" width="${C}" height="${C}" fill="transparent"/></g>`;
   }
   const rock = rockLayer();
   const rockImg = rock ? `<image href="${rock.url}" x="${ox(rock.x / M)}" y="${oy(rock.y / M)}" width="${rock.w * SUB}" height="${rock.h * SUB}" preserveAspectRatio="none"/>` : '';
@@ -1667,30 +1775,53 @@ function render() {
   map.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${theme().skin === 'ecran' ? '<defs><filter id="phos" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="-.165 -.3245 -.0605 0 .55  -.3 -.59 -.11 0 1  -.207 -.4071 -.0759 0 .69  0 0 0 1 0"/></filter></defs>' : ''}
     ${rockImg}${floor}<g class="lit">${lit}</g><path d="${walls}" class="wl" stroke-width="${ww}"/>${doors}${trailSvg(tp, ox, oy, C, p.color)}${marks}${hits}</svg>`;
   // Les pions glissent de leur ancienne place à la nouvelle
-  if (prevSub === SUB && !calm()) map.querySelectorAll('.pawn').forEach(g => {
-    const id = g.dataset.id, a = prevPawn[id], b = pawnPos[id]; if (!a || !b) return;
-    const dx = a.wx - b.wx, dy = a.wy - b.wy; if (!dx && !dy) return;
-    if (g.animate) { g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center'; g.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx * .5}px,${dy * .5 - SUB * .35}px) scale(1.12)` }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' }); return; }
-    g.style.transform = `translate(${dx}px,${dy}px)`; g.getBoundingClientRect();
-    g.style.transition = 'transform .38s ease-in-out'; g.style.transform = '';
-  });
-  lastPawnPos = pawnPos; lastPawnSub = SUB;
+  const nowT = performance.now();
+  if (prevSub !== SUB) for (const k in pawnAnim) delete pawnAnim[k];
+  if (!walking) for (const id in pawnPos) {
+    const a = prevPawn[id], b = pawnPos[id]; let A = pawnAnim[id];
+    if (a && prevSub === SUB && (a.wx !== b.wx || a.wy !== b.wy)) {
+      // Nouveau pas : on part de l'endroit où le pion est vraiment, même s'il bougeait encore
+      let sx = a.wx, sy = a.wy;
+      if (A) { const [ox2, oy2] = pawnOffset(A, nowT); sx = A.tx + ox2; sy = A.ty + oy2; }
+      const dist = Math.hypot(sx - b.wx, sy - b.wy);
+      A = pawnAnim[id] = { dx: sx - b.wx, dy: sy - b.wy, tx: b.wx, ty: b.wy, t0: nowT, ms: PAWN_MS, hop: calm() ? 0 : Math.min(SUB * .3, dist * .1) };
+      if (walkPts && walkPts.id == id && walkPts.keys.length > 2) {
+        // Chemin de plusieurs salles : points de passage au centre de chaque salle, même vitesse partout
+        const pts = [[sx, sy], ...walkPts.keys.slice(1, -1).map(k => { const [x, y] = k.split(',').map(Number); return [x * C + C / 2, y * C + C / 2]; }), [b.wx, b.wy]];
+        const seg = []; let L = 0;
+        for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; }
+        A.pts = pts; A.seg = seg; A.len = L; A.hop = 0; A.ms = Math.round(PAWN_MS * (L / C) * .8 + PAWN_MS * .3);
+        moveUntil = Math.max(moveUntil, nowT + A.ms + 60);
+      }
+    }
+    if (A) pawnFrame(id, nowT);   // position juste dès la première image
+  }
+  kick();
+  if (!walking) { lastPawnPos = pawnPos; lastPawnSub = SUB; }
   // Si la carte s'est agrandie vers le haut ou la gauche, on décale le défilement d'autant : rien ne bouge à l'écran
   if (lastOrigin && lastOrigin.sub === SUB && (lastOrigin.x !== minX || lastOrigin.y !== minY)) {
-    wrap.scrollLeft += (lastOrigin.x - minX) * C; wrap.scrollTop += (lastOrigin.y - minY) * C;
+    const sx = (lastOrigin.x - minX) * C, sy = (lastOrigin.y - minY) * C;
+    wrap.scrollLeft += sx; wrap.scrollTop += sy;
+    if (cam) { if (cam.fx !== null) { cam.fx += sx; cam.fy += sy; } cam.tx += sx; cam.ty += sy; }
   }
   lastOrigin = { x: minX, y: minY, sub: SUB };
   // Recentrage : d'un coup au changement de héros (sous la fenêtre « Passe le téléphone »),
   // en douceur pendant le tour, et seulement si le héros s'approche du bord
   const ck = K(p.x, p.y) + '|' + G.turn.p + '|' + SUB;
-  if (ck !== lastCenter) {
+  if (ck !== lastCenter && !walking) {
     const newTurn = !lastCenter || lastCenter.split('|')[1] !== String(G.turn.p) || lastCenter.split('|')[2] !== String(SUB);
     lastCenter = ck;
     const cx = ox(p.x) + C / 2, cy = oy(p.y) + C / 2;
     const vx = cx - wrap.scrollLeft, vy = cy - wrap.scrollTop, mw = wrap.clientWidth, mh = wrap.clientHeight;
-    const nearEdge = vx < mw * .25 || vx > mw * .75 || vy < mh * .25 || vy > mh * .75;
-    if (newTurn) wrap.scrollTo({ left: cx - mw / 2, top: cy - mh / 2, behavior: 'auto' });
-    else if (nearEdge) wrap.scrollTo({ left: cx - mw / 2, top: cy - mh / 2, behavior: calm() ? 'auto' : 'smooth' });
+    const m = C * .6, nearEdge = vx < Math.max(m, mw * .22) || vx > Math.min(mw - m, mw * .78) || vy < Math.max(m, mh * .22) || vy > Math.min(mh - m, mh * .78);
+    if (newTurn) { camStop(); wrap.scrollLeft = cx - mw / 2; wrap.scrollTop = cy - mh / 2; }
+    else if (nearEdge || Math.hypot(vx - mw / 2, vy - mh / 2) > C * .35) {
+      // Le héros et la vue bougent ensemble ; les fenêtres attendent la fin du mouvement
+      // La vue glisse en même temps que le héros, avec la même durée et la même courbe
+      const moving = Object.keys(pawnAnim).length > 0, delay = 0, CAM_MS = (pawnAnim[p.id] && pawnAnim[p.id].ms) || PAWN_MS;
+      camTo(cx - mw / 2, cy - mh / 2, CAM_MS, delay);
+      if (moving) moveUntil = Math.max(moveUntil, performance.now() + delay + CAM_MS);
+    }
   }
 
   // Bas : ce qui vient de se passer, et ce qu'on peut faire
