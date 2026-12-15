@@ -75,6 +75,10 @@ button svg{flex:none}
 .slots{display:flex;gap:3px}
 .slot{width:28px;height:28px;border:1.8px solid var(--ink);border-radius:5px;background:#fffaf0;display:flex;align-items:center;justify-content:center;position:relative}
 .slot.e{border-style:dashed;border-color:#a39a87;background:transparent}
+.slot{position:relative}
+.pick{cursor:pointer}.pick circle{fill:transparent;stroke:#e0b445;stroke-width:3;stroke-dasharray:5 4;animation:pick 1.6s ease-in-out infinite}
+@keyframes pick{50%{stroke-opacity:.35}}
+.slot .nb{position:absolute;right:-6px;top:-7px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--ink);color:var(--paper);font:800 11px/17px var(--text);text-align:center}
 .slot.rel{border-color:var(--gold);box-shadow:0 0 0 1.5px var(--gold)}
 .slot b{position:absolute;right:1px;bottom:-1px;font:800 11px/1 var(--text)}
 .gold{display:flex;align-items:center;gap:3px;font:800 19px/1 var(--text);margin-left:auto}
@@ -116,6 +120,7 @@ button svg{flex:none}
 </div>
 
 <style>
+@media (pointer:fine){#mapWrap{cursor:grab}#mapWrap.grab,#mapWrap.grab *{cursor:grabbing!important;user-select:none}}
 #mapWrap{flex:1;min-height:0;overflow:auto;position:relative;background:#f3ecdc var(--tex) repeat;background-size:512px;background-attachment:local}
 #map svg{display:block}
 .lit rect{fill:var(--pc,#3f6b4a);fill-opacity:.24}
@@ -400,7 +405,7 @@ function clearSaved() { try { localStorage.removeItem('karak_simple_v1'); } catc
 
 function say(t) { G.msg = t; G.log.push(t); if (G.log.length > 60) G.log.shift(); (G.turnLog = G.turnLog || []).push(t); }
 // Ce qu'on compare d'un tour à l'autre pour chaque héros
-const stat = p => ({ l: p.lives, t: score(p), f: force(p), k: p.key ? 1 : 0, s: p.spells.length, c: p.cursed ? 1 : 0 });
+const stat = p => ({ l: p.lives, t: score(p), f: force(p), k: p.key || 0, s: p.spells.length, c: p.cursed ? 1 : 0 });
 function deltas(p, ref) {
   if (!ref) return [];
   const a = stat(p), out = [];
@@ -502,14 +507,14 @@ function nextColor(i) {
 }
 function setRole(i, r) { const j = setup.pl.findIndex((q, k) => k < setup.n && q.role === r); if (j >= 0 && j !== i) setup.pl[j].role = setup.pl[i].role; setup.pl[i].role = r; }
 function setColor(i, c) { const j = setup.pl.findIndex((q, k) => k < setup.n && q.color === c); if (j >= 0 && j !== i) setup.pl[j].color = setup.pl[i].color; setup.pl[i].color = c; }
-function resume() { G = loadSaved(); if (!G.theme) G.theme = 'crypte'; applyTheme(G.theme); G.players.forEach(p => { if (!COLORS.includes(p.color)) p.color = COLORS.find(c => !G.players.some(q => q.color === c)) || COLORS[p.id % COLORS.length]; }); if (!MODES.some(m => m.k === G.mode)) G.mode = 'tresor'; G.players.forEach(p => { if (!p.spells) { p.spells = Array(p.scrolls || 0).fill('soin'); delete p.scrolls; } }); Object.values(G.tiles).forEach(t => t.floor = t.floor.map(it => it.t === 'parchemin' ? { t:'sort', k:'soin' } : it)); Object.values(G.tiles).forEach((t, i) => { if (t.seed == null) t.seed = 7919 * (i + 1); }); closeSheet(); showUI(); render(); if (G.fight) renderFight(); else if (G.pend) openDestiny(); else handoff(); }
+function resume() { G = loadSaved(); if (!G.theme) G.theme = 'crypte'; applyTheme(G.theme); G.players.forEach(p => { p.key = +p.key || 0; if (!COLORS.includes(p.color)) p.color = COLORS.find(c => !G.players.some(q => q.color === c)) || COLORS[p.id % COLORS.length]; }); if (!MODES.some(m => m.k === G.mode)) G.mode = 'tresor'; G.players.forEach(p => { if (!p.spells) { p.spells = Array(p.scrolls || 0).fill('soin'); delete p.scrolls; } }); Object.values(G.tiles).forEach(t => t.floor = t.floor.map(it => it.t === 'parchemin' ? { t:'sort', k:'soin' } : it)); Object.values(G.tiles).forEach((t, i) => { if (t.seed == null) t.seed = 7919 * (i + 1); }); closeSheet(); showUI(); render(); if (G.fight) renderFight(); else if (G.pend) openDestiny(); else handoff(); }
 
 function startGame() {
   const bag = [];
   for (const k in PIOCHE) for (let i = 0; i < PIOCHE[k]; i++) bag.push(k);
   shuffle(bag);
   G = {
-    players: setup.pl.slice(0, setup.n).map((p, i) => ({ id: i, name: (p.name || 'Héros ' + (i + 1)).trim(), role: p.role, color: p.color, x: 0, y: 0, lives: 5, weapons: [], spells: [], key: false, tool: false, tr: [], cursed: false, fainted: false })),
+    players: setup.pl.slice(0, setup.n).map((p, i) => ({ id: i, name: (p.name || 'Héros ' + (i + 1)).trim(), role: p.role, color: p.color, x: 0, y: 0, lives: 5, weapons: [], spells: [], key: 0, tool: false, tr: [], cursed: false, fainted: false })),
     tiles: {}, bag, turn: null, round: 1, over: false, fight: null, pend: null, msg: '', log: [], portals: [],
     theme: setup.theme === 'hasard' ? pick(Object.keys(THEMES)) : setup.theme, dungeon: '', mode: setup.mode, team: setup.mode === 'dragon' && setup.team, drag: null, alert: ''
   };
@@ -679,7 +684,7 @@ function tap(x, y, sure) {
     const O = OBST(tile.obst), T = TOOL(tile.obst);
     say(`${O.txt} Il faut ${T.n} pour passer.`);
     render(); save();
-    return sheet(`<div class="pic"><img src="sprites/${O.img}.png" alt="" style="width:120px"> ${objImg(T.img, 64)}</div><h2 class="center">${O.N}</h2><p class="center">${O.txt} Il faut ${T.n} pour passer. Cherche-${la(T)} dans les autres salles${G.team ? `, ou demande-${la(T)} à un coéquipier` : ''}.</p><div class="col"><button class="main" onclick="closeSheet()">Compris</button></div>`);
+    return sheet(`<div class="pic"><img src="sprites/${O.img}.png" alt="" style="width:120px"> ${objImg(T.img, 64)}</div><h2 class="center">${O.N}</h2><p class="center">${O.txt} Il faut ${T.n} pour passer. Cherche-${la(T)} dans les autres salles${G.players.length > 1 ? `, ou demande-${la(T)} à un autre héros` : ''}.</p><div class="col"><button class="main" onclick="closeSheet()">Compris</button></div>`);
   }
   if (tile.obst) toast(`${OBST(tile.obst).ok} : ${TOOL(tile.obst).txt}.`, 'tool', 2800, TOOL(tile.obst).img);
   p.x = x; p.y = y;
@@ -757,6 +762,17 @@ function unblock(p) {
 }
 // Rivière souterraine : droite entre deux portes opposées, virage entre deux portes voisines,
 // source avec une seule porte ; sinon (ou une fois sur cinq) la salle est entièrement sous l'eau
+// Trace du tour : des petits pas de la couleur du héros, de salle en salle (rien pour un saut magique)
+function trailSvg(tp, ox, oy, C, col) {
+  let out = '';
+  for (let k = 1; k < tp.length; k++) {
+    const [a, b] = [tp[k - 1], tp[k]]; if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1) continue;
+    const x1 = ox(a[0]) + C / 2, y1 = oy(a[1]) + C / 2, x2 = ox(b[0]) + C / 2, y2 = oy(b[1]) + C / 2;
+    const n = Math.max(3, Math.round(C / (SUB * .75))), side = a[0] === b[0] ? [1, 0] : [0, 1];
+    for (let i = 1; i < n; i++) { const f = i / n, o = (i % 2 ? 1 : -1) * SUB * .13; out += `<ellipse cx="${x1 + (x2 - x1) * f + side[0] * o}" cy="${y1 + (y2 - y1) * f + side[1] * o}" rx="${SUB * (side[0] ? .11 : .15)}" ry="${SUB * (side[0] ? .15 : .11)}" fill="${col}" opacity=".55"/>`; }
+  }
+  return `<g class="trail">${out}</g>`;
+}
 function riverSvg(t, F, X, Y, C) {
   const D = ['N', 'E', 'S', 'W'].filter(d => t.ex[d]), rot = { W: 0, N: 90, E: 180, S: 270 };
   let src = 'salle_inondee', r = 0;
@@ -790,7 +806,7 @@ function enter(tile, isNew, from) {
 function arrive(tile, isNew) {
   const p = cur();
   const oi = tile.floor.findIndex(it => it.t === 'outil' && !hasTool(p, it.n || 1));
-  if (oi >= 0) { const n = tile.floor[oi].n || 1, T = TOOL(n), O = OBST(n), Pr = T.g === 'm' ? 'Il' : 'Elle'; tile.floor.splice(oi, 1); setTool(p, n, true); say(`${p.name} trouve ${T.n} ! ${Pr} sert à franchir ${O.n}.`); toast(`${T.N} trouvé${T.g === 'm' ? '' : 'e'} : ${T.g === 'm' ? 'il' : 'elle'} permet de franchir ${O.n}.`, 'tool', 2800, T.img); hint('outil', `${T.N} : garde-${la(T)}, ${T.g === 'm' ? 'il' : 'elle'} permet de passer ${O.n}. Chaque donjon cache deux sortes d’obstacles et leurs objets. On peut les donner à un coéquipier en mode Ensemble.`); render(); save(); }
+  if (oi >= 0) { const n = tile.floor[oi].n || 1, T = TOOL(n), O = OBST(n), Pr = T.g === 'm' ? 'Il' : 'Elle'; tile.floor.splice(oi, 1); setTool(p, n, true); say(`${p.name} trouve ${T.n} ! ${Pr} sert à franchir ${O.n}.`); toast(`${T.N} trouvé${T.g === 'm' ? '' : 'e'} : ${T.g === 'm' ? 'il' : 'elle'} permet de franchir ${O.n}.`, 'tool', 2800, T.img); hint('outil', `${T.N} : garde-${la(T)}, ${T.g === 'm' ? 'il' : 'elle'} permet de passer ${O.n}. Chaque donjon cache deux sortes d’obstacles et leurs objets. On peut les donner à un autre héros qui est dans la même salle.`); render(); save(); }
   const ri = tile.floor.findIndex(it => it.t === 'relique');
   if (ri >= 0 && !p.relic) { const R = theme().relic; tile.floor.splice(ri, 1); p.relic = true; say(`${p.name} trouve ${R.n} ! ${R.d}`); render(); save(); sheet(`<div class="pic">${objImg(R.img, 120)}</div><h2 class="center">${R.N}</h2><p class="center">Un objet rare de ce donjon ! ${R.d}</p><div class="col"><button class="main" onclick="closeSheet()">Super !</button></div>`); }
   if (isNew && tile.type === 'couloir') say(tile.fountain ? 'Un couloir avec une fontaine : finis ton tour ici pour te soigner.' : tile.portal ? 'Un couloir avec un portail : il mène aux autres portails.' : 'Un couloir vide.');
@@ -1044,8 +1060,7 @@ function gain(p, L, tile) {
     return `Il gagne : ${L.n} +${L.v}.`;
   }
   if (L.t === 'cle') {
-    if (p.key) { tile.floor.push({ t:'cle' }); return 'Une clé, mais il en a déjà une : elle reste par terre.'; }
-    p.key = true; return 'Il gagne une clé.';
+    p.key = (p.key || 0) + 1; return p.key > 1 ? `Il gagne une clé (il en a ${p.key}).` : 'Il gagne une clé.';
   }
   if (L.t === 'sort') {
     const nm = spellName(L.k);
@@ -1057,14 +1072,14 @@ function gain(p, L, tile) {
   return '';
 }
 const spellName = k => k === 'feu' ? 'une boule de feu' : k === 'portail' ? 'un portail de guérison' : 'un sort de soins';
-const itemName = it => it.t === 'arme' ? `${it.n} +${it.v}` : it.t === 'cle' ? 'la clé' : it.t === 'outil' ? TOOL(it.n || 1).n : it.t === 'relique' ? theme().relic.n : spellName(it.k);
+const itemName = it => it.t === 'arme' ? `${it.n} +${it.v}` : it.t === 'cle' ? 'une clé' : it.t === 'outil' ? TOOL(it.n || 1).n : it.t === 'relique' ? theme().relic.n : spellName(it.k);
 const itemIc = it => it.t === 'outil' ? objImg(TOOL(it.n || 1).img, 24) : it.t === 'relique' ? objImg(theme().relic.img, 24) : it.t === 'arme' ? ic('sword', 20) : it.t === 'cle' ? ic('key', 20) : it.k === 'feu' ? ic('fire', 20) : it.k === 'portail' ? '<img src="sprites/portail.png" alt="" width="22" height="22">' : ic('heart', 20, '#b3261e');
 const nSpell = (p, k) => p.spells.filter(x => x === k).length;
 // Enlève n sorts d'un type (usage unique), sauf pour le magicien qui les garde
 function useSpells(p, k, n) { if (pw(p) === 'magicien' && k !== 'portail') return; for (let i = 0; i < n; i++) { const j = p.spells.indexOf(k); if (j >= 0) p.spells.splice(j, 1); } }
 function canTake(p, it) {
   if (it.t === 'arme') return p.weapons.length < 2 || p.weapons[p.weapons.length - 1].v < it.v;
-  if (it.t === 'cle') return !p.key;
+  if (it.t === 'cle') return true;
   if (it.t === 'outil') return !hasTool(p, it.n || 1);
   if (it.t === 'relique') return !p.relic;
   return p.spells.length < 3;
@@ -1079,7 +1094,6 @@ function canBuy(p, k) {
   if (score(p) < WARES[k].prix) return 'pas assez de trésor';
   if (k === 'potion' && p.lives >= 5) return 'tu as déjà tous tes cœurs';
   if ((k === 'feu' || k === 'soin') && p.spells.length >= 3) return 'déjà 3 sorts';
-  if (k === 'cle' && p.key) return 'tu as déjà une clé';
   if ((k === 'outil' && p.tool) || (k === 'outil2' && p.tool2)) return 'tu l’as déjà';
   if (k === 'epee' && p.weapons.length >= 2 && p.weapons[1].v >= 2) return 'tes armes sont déjà meilleures';
   return '';
@@ -1101,7 +1115,7 @@ function buy(i) {
   if (due < 0) p.tr.push(-due);
   if (k === 'potion') p.lives = Math.min(5, p.lives + 2);
   else if (k === 'feu' || k === 'soin') p.spells.push(k);
-  else if (k === 'cle') p.key = true;
+  else if (k === 'cle') p.key = (p.key || 0) + 1;
   else if (k === 'outil') p.tool = true;
   else if (k === 'outil2') p.tool2 = true;
   else { p.weapons.push({ n:'Épée', v:2 }); p.weapons.sort((a, b) => b.v - a.v); if (p.weapons.length > 2) { const w = p.weapons.pop(); t.floor.push({ t:'arme', n: w.n, v: w.v }); } }
@@ -1114,7 +1128,7 @@ function buy(i) {
 function openChest() {
   const p = cur(), t = here(p);
   const passe = relicK(p) === 'passe';
-  if (!passe) p.key = false;
+  if (!passe) p.key = Math.max(0, (p.key || 0) - 1);
   t.token = null; p.tr.push(1);
   // Objet rare : un coffre sur quatre contient aussi un portail de guérison
   let rare = '';
@@ -1126,13 +1140,18 @@ function openChest() {
   G.turn.done = true; render(); save();
   sheet(`<div class="pic" style="position:relative"><img class="chestfx" src="sprites/butin.png" alt="" style="width:150px">${calm() ? '' : Array.from({ length: 10 }, (_, i) => `<i class="spark" style="left:50%;top:50%;--dx:${Math.round(Math.cos(i * .63) * 110)}px;--dy:${Math.round(Math.sin(i * .63) * 80)}px;animation-delay:${.15 + (i % 3) * .08}s"></i>`).join('')}</div><h2 class="center">Coffre ouvert</h2><p class="center">+1 point de trésor. ${esc(p.name)} a ${num(score(p))} point(s).</p>${rare ? `<div class="box frame" style="display:flex;gap:10px;align-items:center"><img src="sprites/portail.png" alt="" style="width:64px;flex:none"><p style="margin:0">${rare}</p></div>` : ''}<div class="col"><button class="main" onclick="closeSheet();endTurn()">Fin du tour</button></div>`);
 }
+function lootSheet() {
+  const p = cur(), t = here(p), L = t.floor.map((it, i) => [it, i]).filter(([it]) => it.t !== 'outil' && it.t !== 'relique');
+  if (L.length === 1 && canTake(p, L[0][0])) return takeItem(L[0][1]);
+  sheet(`<div class="pic"><img src="sprites/butin.png" alt="" style="width:110px"></div><h2 class="center">Par terre</h2><p class="center small">Ramasser un objet termine ton tour.</p><div class="col">${L.map(([it, i]) => `<button ${canTake(p, it) ? '' : 'disabled'} onclick="closeSheet();takeItem(${i})">${itemIc(it)} ${itemName(it)}</button>`).join('')}<button onclick="closeSheet()">Laisser</button></div>`);
+}
 function takeItem(i) {
   const p = cur(), t = here(p), it = t.floor[i];
   if (!it || !canTake(p, it)) return;
   t.floor.splice(i, 1);
   let txt = '';
   if (it.t === 'arme') { p.weapons.push({ n: it.n, v: it.v }); p.weapons.sort((a, b) => b.v - a.v); if (p.weapons.length > 2) { const w = p.weapons.pop(); t.floor.push({ t:'arme', n: w.n, v: w.v }); txt = ` Il laisse ${w.n} +${w.v} par terre.`; } }
-  else if (it.t === 'cle') p.key = true;
+  else if (it.t === 'cle') p.key = (p.key || 0) + 1;
   else if (it.t === 'outil') setTool(p, it.n || 1, true);
   else if (it.t === 'relique') p.relic = true;
   else p.spells.push(it.k);
@@ -1171,7 +1190,7 @@ function mapAt(x, y) {
   arrive(t, false);
 }
 const healLeft = p => nSpell(p, 'soin') - (pw(p) === 'magicien' ? (G.turn.soin || 0) : 0);
-// Équipe : donner un objet à un héros dans la même salle (ne termine pas le tour)
+// Donner un objet à un héros dans la même salle, dans tous les modes (ne termine pas le tour)
 const mates = p => G.players.filter(q => q !== p && active(q) && q.x === p.x && q.y === p.y);
 function myItems(p) { return [...p.weapons.map(w => ({ t:'arme', n: w.n, v: w.v })), ...(p.key ? [{ t:'cle' }] : []), ...(p.tool ? [{ t:'outil', n: 1 }] : []), ...(p.tool2 ? [{ t:'outil', n: 2 }] : []), ...(p.relic ? [{ t:'relique' }] : []), ...p.spells.map(k => ({ t:'sort', k }))]; }
 function openGive() {
@@ -1185,7 +1204,7 @@ function give(id, i) {
   if (!it || !canTake(q, it)) return;
   pushUndo();
   if (it.t === 'arme') { p.weapons.splice(p.weapons.findIndex(w => w.n === it.n && w.v === it.v), 1); q.weapons.push({ n: it.n, v: it.v }); q.weapons.sort((a, b) => b.v - a.v); if (q.weapons.length > 2) { const w = q.weapons.pop(); p.weapons.push(w); } }
-  else if (it.t === 'cle') { p.key = false; q.key = true; }
+  else if (it.t === 'cle') { p.key = Math.max(0, (p.key || 0) - 1); q.key = (q.key || 0) + 1; }
   else if (it.t === 'outil') { setTool(p, it.n, false); setTool(q, it.n, true); }
   else if (it.t === 'relique') { p.relic = false; q.relic = true; }
   else { p.spells.splice(p.spells.indexOf(it.k), 1); q.spells.push(it.k); }
@@ -1234,8 +1253,8 @@ function openMenu() {
     <h3>Ce qu’il reste dans la pioche</h3><div class="pioche">${Object.keys(PIOCHE).map(k => `<div>${card(k, true)}<i>${left[k] || 0}</i></div>`).join('')}</div>
     <h3>Rappel des règles</h3>
     <p class="small">Quatre déplacements par tour. Entrer dans une nouvelle salle : on pioche un jeton. Contre un monstre, on lance deux dés et on ajoute ses armes : il faut faire plus que sa force. Gagné : on prend son butin et le tour s’arrête. Égalité ou perdu : on recule, et on perd un cœur si on a perdu. Un coffre s’ouvre avec une clé. Les sorts servent une seule fois (sauf pour le magicien) : la boule de feu donne +1 en combat, le sort de soins rend 1 cœur. Rare : un coffre sur quatre cache un portail de guérison (téléporte sur une fontaine et rend tous les cœurs, une seule fois, même pour le magicien). Finir son tour sur une fontaine soigne. Les portails se relient entre eux. Une faille fait sortir un monstre à chaque visite.</p>
-    <h3>Mode ${esc((MODES.find(m => m.k === G.mode) || MODES[0]).n)}</h3><p class="small">${G.mode === 'dragon' ? `Pillez le donjon : le dragon dort et son jeton ne sort pas dans les ${DRAGON.minDraws} premières salles. Quand on le pioche, il se réveille et il faut l’affronter. Ensuite, il avance de ${DRAGON.speed} salles par manche vers le héros le plus proche. S’il vous rattrape (ou si vous entrez chez lui), combat contre lui : gagné, il est étourdi 2 manches ; perdu, vous perdez 1 cœur et 1 trésor. À 0 cœur, vous êtes capturé et perdez tout. On sort par l’entrée ou par un escalier, avec le bouton « Sortir du donjon ». Seuls les trésors sortis comptent.${G.team ? ' En équipe, on additionne les trésors, on peut se donner des objets, et la momie maudit celui qui la bat.' : ' Le plus riche des héros sortis gagne.'}` : 'Le dragon met fin à la partie ; le plus gros trésor gagne.'}</p>
-    <h3>${esc(theme().n)}</h3><p class="small">Deux obstacles : ${esc(OBST(1).n)} (il faut ${esc(TOOL(1).n)}) et ${esc(OBST(2).n)} (il faut ${esc(TOOL(2).n)}). Ces objets sont cachés dans d’autres salles. Objet spécial à trouver : ${esc(theme().relic.n)}. ${esc(theme().relic.d)} Les monstres ont la même force que sur la planche, mais changent de visage selon le donjon.</p>
+    <h3>Mode ${esc((MODES.find(m => m.k === G.mode) || MODES[0]).n)}</h3><p class="small">${G.mode === 'dragon' ? `Pillez le donjon : le dragon dort et son jeton ne sort pas dans les ${DRAGON.minDraws} premières salles. Quand on le pioche, il se réveille et il faut l’affronter. Ensuite, il avance de ${DRAGON.speed} salles par manche vers le héros le plus proche. S’il vous rattrape (ou si vous entrez chez lui), combat contre lui : gagné, il est étourdi 2 manches ; perdu, vous perdez 1 cœur et 1 trésor. À 0 cœur, vous êtes capturé et perdez tout. On sort par l’entrée ou par un escalier, avec le bouton « Sortir du donjon ». Seuls les trésors sortis comptent.${G.team ? ' En équipe, on additionne les trésors, et la momie maudit celui qui la bat.' : ' Le plus riche des héros sortis gagne.'}` : 'Le dragon met fin à la partie ; le plus gros trésor gagne.'}</p>
+    <h3>${esc(theme().n)}</h3><p class="small">Deux obstacles : ${esc(OBST(1).n)} (il faut ${esc(TOOL(1).n)}) et ${esc(OBST(2).n)} (il faut ${esc(TOOL(2).n)}). Ces objets sont cachés dans d’autres salles. Objet spécial à trouver : ${esc(theme().relic.n)}. ${esc(theme().relic.d)} Deux héros dans la même salle peuvent se donner des objets : touche le pion de l’autre. Les monstres ont la même force que sur la planche, mais changent de visage selon le donjon.</p>
     <h3>Le marchand</h3><p class="small">${MERCHANT.n} s’installe dans une salle pour toute la partie, avec trois objets à vendre, payés en points de trésor (1 point, ou 2 pour l’épée). On peut revenir le voir ; chaque objet vendu disparaît.</p>
     <h3>Journal</h3><p class="small">${G.log.slice(-8).reverse().map(esc).join('<br>')}</p>
     <div class="col"><button class="main" onclick="closeSheet()">Fermer</button><button onclick="resetHints()">Revoir les conseils</button><button onclick="confirmNew()">Nouvelle partie</button></div>`);
@@ -1248,7 +1267,7 @@ function slotHtml(kind, item) {
   if (kind === 'outil' || kind === 'outil2') { const T = TOOL(kind === 'outil2' ? 2 : 1); return `<div class="slot${item ? '' : ' e'}" title="${T.N}">${objImg(T.img, 22, !item)}</div>`; }
   if (kind === 'relique') return item ? `<div class="slot rel" title="${theme().relic.N}">${objImg(theme().relic.img, 22)}</div>` : '';
   if (kind === 'arme') return item ? `<div class="slot">${ic('sword', 20)}<b>${item.v}</b></div>` : `<div class="slot e">${ic('sword', 18, 'none', '#b5ac99')}</div>`;
-  if (kind === 'cle') return item ? `<div class="slot">${ic('key', 20)}</div>` : `<div class="slot e">${ic('key', 18, 'none', '#b5ac99')}</div>`;
+  if (kind === 'cle') return item ? `<div class="slot" title="${+item} clé${item > 1 ? 's' : ''}">${ic('key', 20)}${item > 1 ? `<b class="nb">${+item}</b>` : ''}</div>` : `<div class="slot e">${ic('key', 18, 'none', '#b5ac99')}</div>`;
   return item ? `<div class="slot" title="${item === 'feu' ? 'Boule de feu' : item === 'portail' ? 'Portail de guérison' : 'Sort de soins'}">${item === 'feu' ? ic('fire', 21, '#e9b44c') : item === 'portail' ? '<img src="sprites/portail.png" alt="" style="width:88%">' : ic('heart', 19, '#b3261e')}</div>` : `<div class="slot e">${ic('scroll', 18, 'none', '#b5ac99')}</div>`;
 }
 function showHero() {
@@ -1404,6 +1423,27 @@ function zoomTo(n, fx, fy) {
   w.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); const r = w.getBoundingClientRect(); zoomTo(SUB * Math.exp(-e.deltaY / 120), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   // Safari : empêche le zoom de toute la page, seul le plan zoome
   ['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+  // Souris : cliquer-glisser pour déplacer la carte ; la molette zoome. Un vrai glissé n'active pas la salle touchée
+  let drag = null, moved = false;
+  w.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, sl: w.scrollLeft, st: w.scrollTop }; moved = false;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    moved = true; w.classList.add('grab');
+    w.scrollLeft = drag.sl - dx; w.scrollTop = drag.st - dy;
+  });
+  window.addEventListener('pointerup', () => { if (!drag) return; drag = null; w.classList.remove('grab'); });
+  w.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  w.addEventListener('wheel', e => {
+    // Molette de souris (crans entiers, sans défilement horizontal) : zoom ; le pavé tactile garde le défilement
+    if (e.ctrlKey || e.deltaX !== 0 || (e.deltaMode === 0 && Math.abs(e.deltaY) < 40)) return;
+    e.preventDefault(); const r = w.getBoundingClientRect();
+    zoomTo(SUB * (e.deltaY > 0 ? 0.85 : 1 / 0.85), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
 })();
 
 function render() {
@@ -1454,7 +1494,10 @@ function render() {
   const W = (maxX - minX + 1) * C + padX * 2, H = (maxY - minY + 1) * C + padY * 2;
   const ox = x => (x - minX) * C + padX, oy = y => (y - minY) * C + padY;
   let floor = '', lit = '', walls = '', doors = '', marks = '', hits = '';
-  const pawnPos = {};
+  const pawnPos = {}, picks = [];
+  // Trace du chemin parcouru pendant ce tour
+  const tp = G.turn && !G.over ? (G.turn.path = G.turn.path || [[p.x, p.y]]) : [];
+  if (tp.length && (tp[tp.length - 1][0] !== p.x || tp[tp.length - 1][1] !== p.y)) tp.push([p.x, p.y]);
   const SIDES = [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0]];
   const ww = (SUB * .16).toFixed(2);
   for (const t of Object.values(G.tiles)) {
@@ -1488,9 +1531,10 @@ function render() {
     // Décor du thème, dans les coins (jamais devant une porte)
     if (t.type === 'salle') { const Rr = rng(t.seed + 11), D = theme().decor, nd = 1 + (Rr() < .5 ? 1 : 0); for (let k = 0; k < nd; k++) { const c = spots.slice().reverse().find(c => !used.has(c) && !c.split(',').includes('2') && Rr() < .7); if (c) marks += img(c, 'decor/' + D[Math.floor(Rr() * D.length)] + '.png', SUB * 1.25); } }
     if (t.obst && !OBST(t.obst).river) marks += img('2,2', OBST(t.obst).img + '.png', SUB * 2.2);
-    for (const it of t.floor.filter(it => it.t === 'outil' || it.t === 'relique')) { const c = corner(); if (c) { const [x, y] = at(c), r = SUB * .6, src = it.t === 'outil' ? TOOL(it.n || 1).img : theme().relic.img; marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#f6f1e4" stroke="#b8862b" stroke-width="2.5"/><image href="sprites/objets/${src}.png" x="${x - r * .8}" y="${y - r * .8}" width="${r * 1.6}" height="${r * 1.6}"/>`; } }
+    const mine = t.x === p.x && t.y === p.y && !G.fight && !G.turn.done && !mode;
+    for (const it of t.floor.filter(it => it.t === 'outil' || it.t === 'relique')) { const c = corner(); if (c) { const [x, y] = at(c), r = SUB * .6; if (mine) picks.push({ x, y, r: r * 1.15, a: `takeItem(${t.floor.indexOf(it)})` }); const src = it.t === 'outil' ? TOOL(it.n || 1).img : theme().relic.img; marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#f6f1e4" stroke="#b8862b" stroke-width="2.5"/><image href="sprites/objets/${src}.png" x="${x - r * .8}" y="${y - r * .8}" width="${r * 1.6}" height="${r * 1.6}"/>`; } }
     if (t.shop) { const c = used.has('2,2') ? free() : '2,2'; if (c) { const [x, y] = at(c), r = SUB * .72; marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#b8862b" stroke="#1d1d1b" stroke-width="2"/><image href="sprites/pions/${MERCHANT.img}.png" x="${x - r * .86}" y="${y - r * .86}" width="${r * 1.72}" height="${r * 1.72}"/>${t.shop.length ? `<circle cx="${x + r * .8}" cy="${y + r * .7}" r="${SUB * .34}" fill="#f6f1e4" stroke="#b8862b" stroke-width="1.5"/><text x="${x + r * .8}" y="${y + r * .72}" font-size="${SUB * .44}" class="ini" style="fill:#1d1d1b">${t.shop.length}</text>` : ''}`; } }
-    if (t.token === 'coffre') marks += img(used.has('2,2') ? free() : '2,2', 'coffre.png', SUB * 1.5);
+    if (t.token === 'coffre') { const c = used.has('2,2') ? free() : '2,2'; if (c && mine && (p.key || relicK(p) === 'passe')) { const [x, y] = at(c); used.delete(c); picks.push({ x, y, r: SUB * .85, a: 'openChest()' }); } marks += img(c, 'coffre.png', SUB * 1.5); }
     else if (t.token) {
       const m = MON[t.token], [x, y] = at(used.has('2,2') ? free() : '2,2'), r = SUB * .72;
       marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#9c2a1e" stroke="#f6f1e4" stroke-width="2"/><image href="sprites/pions/${m.img}.png" x="${x - r * .86}" y="${y - r * .86}" width="${r * 1.72}" height="${r * 1.72}"/>
@@ -1505,14 +1549,16 @@ function render() {
     if (G.mode === 'dragon' && t.type === 'depart') marks += img(free(), 'entree_escalier.png', SUB * 1.6);
     if (G.drag && G.drag.x === t.x && G.drag.y === t.y) { const c = used.has('2,2') ? free() : '2,2'; if (c) { const [x, y] = at(c), r = SUB * .8; marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#9c2a1e" stroke="#1d1d1b" stroke-width="2.5"/><image href="sprites/pions/${DRAGON.img}.png" x="${x - r * .86}" y="${y - r * .86}" width="${r * 1.72}" height="${r * 1.72}"/>`; } }
     if (t.faille) { const c = corner(); if (c) { const [x, y] = at(c); marks += `<path d="M${x - SUB * .35} ${y - SUB * .45} L${x + SUB * .05} ${y - SUB * .05} L${x - SUB * .1} ${y + SUB * .05} L${x + SUB * .35} ${y + SUB * .45}" fill="none" stroke="#1d1d1b" stroke-width="${SUB * .14}" stroke-linecap="round" stroke-linejoin="round"/>`; } }
-    if (t.floor.some(it => it.t !== 'outil' && it.t !== 'relique')) marks += img(corner(), 'butin.png', SUB * 1.05);
+    if (t.floor.some(it => it.t !== 'outil' && it.t !== 'relique')) { const c = corner(); if (c && mine) { const [x, y] = at(c); used.delete(c); picks.push({ x, y, r: SUB * .7, a: 'lootSheet()' }); } marks += img(c, 'butin.png', SUB * 1.05); }
     for (const q of G.players.filter(q => active(q) && q.x === t.x && q.y === t.y)) {
       const c = q === p && !used.has('2,2') ? '2,2' : free(); if (!c) continue;
       const [x, y] = at(c), r = SUB * (q === p ? .66 : .5);
+      if (q !== p && mine && myItems(p).length) picks.push({ x, y, r: r * 1.2, a: 'openGive()' });
       pawnPos[q.id] = { wx: t.x * C + (x - X), wy: t.y * C + (y - Y) };
       marks += `<g class="pawn" data-id="${q.id}"><circle cx="${x}" cy="${y}" r="${r}" fill="${q.color}" stroke="${q === p ? '#b8862b' : '#f6f1e4'}" stroke-width="${q === p ? 3 : 2}"/><image href="sprites/pions/${heroOf(q).img}.png" x="${x - r * .84}" y="${y - r * .84}" width="${r * 1.68}" height="${r * 1.68}"/></g>`;
     }
     hits += `<rect x="${X}" y="${Y}" width="${C}" height="${C}" class="hit${on ? ' on' : ''}" onclick="tap(${t.x},${t.y})"/>`;
+    for (const k of picks.splice(0)) hits += `<g class="pick" onclick="${k.a}"><circle cx="${k.x}" cy="${k.y}" r="${k.r}"/></g>`;
   }
   for (const k of ghosts) {
     const [x, y] = k.split(',').map(Number), X = ox(x), Y = oy(y), on = tgK.has(k);
@@ -1525,11 +1571,12 @@ function render() {
   const prevPawn = lastPawnPos, prevSub = lastPawnSub;
   map.style.width = W + 'px'; map.style.height = H + 'px';
   map.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
-    ${rockImg}${floor}<g class="lit">${lit}</g><path d="${walls}" class="wl" stroke-width="${ww}"/>${doors}${marks}${hits}</svg>`;
+    ${rockImg}${floor}<g class="lit">${lit}</g><path d="${walls}" class="wl" stroke-width="${ww}"/>${doors}${trailSvg(tp, ox, oy, C, p.color)}${marks}${hits}</svg>`;
   // Les pions glissent de leur ancienne place à la nouvelle
   if (prevSub === SUB && !calm()) map.querySelectorAll('.pawn').forEach(g => {
     const id = g.dataset.id, a = prevPawn[id], b = pawnPos[id]; if (!a || !b) return;
     const dx = a.wx - b.wx, dy = a.wy - b.wy; if (!dx && !dy) return;
+    if (g.animate) { g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center'; g.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: `translate(${dx * .5}px,${dy * .5 - SUB * .35}px) scale(1.12)` }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' }); return; }
     g.style.transform = `translate(${dx}px,${dy}px)`; g.getBoundingClientRect();
     g.style.transition = 'transform .38s ease-in-out'; g.style.transform = '';
   });
@@ -1566,7 +1613,7 @@ function render() {
       if (healLeft(p) > 0 && p.lives < 5) A.push(`<button onclick="castHeal()">${ic('heart', 20, '#b3261e')} Sort de soins (+1 cœur)</button>`);
       if (t.shop && t.shop.length) A.push(`<button class="go" onclick="openShop()"><img class="por" src="sprites/pions/${MERCHANT.img}.png" alt="" width="26" height="26"> Le marchand</button>`);
       if (canExit(p)) A.push(`<button class="go" onclick="confirmExit()"><img src="sprites/entree_escalier.png" alt="" width="26" height="26"> Sortir du donjon</button>`);
-      if (team() && mates(p).length && myItems(p).length) A.push(`<button onclick="openGive()">${ic('swap', 20)} Donner un objet</button>`);
+      if (mates(p).length && myItems(p).length) A.push(`<button onclick="openGive()">${ic('swap', 20)} Donner un objet</button>`);
       if (pw(p) === 'prince' && G.turn.moves === 0 && G.players.length > 1) A.push(`<button onclick="openSwap()">${ic('swap', 20)} Échanger de place</button>`);
     }
     const stuck = G.turn.done || G.turn.left <= 0 || !targets().length;
