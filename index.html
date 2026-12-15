@@ -22,9 +22,28 @@
 :root{color-scheme:light;--paper:#f6f1e4;--paper2:#efe7d3;--ink:#1d1d1b;--ink2:#5a5246;--line:#b9ae97;--blood:#9c2a1e;--gold:#b8862b;--moss:#3f6b4a;
   --tex:url(sprites/papier.jpg);--title:"IM Fell English SC",Georgia,serif;--text:Alegreya,Georgia,serif}
 :root[data-theme=dark]{color-scheme:light}
+@font-face{font-family:VT323;src:url(sprites/fonts/vt323-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Share Tech Mono";src:url(sprites/fonts/share-tech-mono-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Cinzel;src:url(sprites/fonts/cinzel-latin-700-normal.woff2) format("woff2");font-weight:400 900;font-display:swap}
+/* Vaisseau abandonné : écran de bord, vert phosphore, lignes de balayage */
+:root[data-skin=ecran]{color-scheme:dark;--paper:#07140d;--paper2:#0c2016;--ink:#8dffb0;--ink2:#5fcf8c;--line:#1f5c38;--blood:#ff7a66;--gold:#e8d36a;--moss:#8dffb0;--tex:none;
+  --title:VT323,"Share Tech Mono",monospace;--text:"Share Tech Mono",ui-monospace,monospace;--bg:#06120c;--card:#0a1c12;--mapbg:#030a06;--faint:#2f6b47;--faint2:#2f6b47;--wall:#8dffb0;--glass:rgba(7,20,13,.85)}
+:root[data-skin=ecran] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(rgba(141,255,176,.045) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.45))}
+:root[data-skin=ecran] h1,:root[data-skin=ecran] h2,:root[data-skin=ecran] .nm{text-shadow:0 0 6px rgba(141,255,176,.55);letter-spacing:.04em}
+:root[data-skin=ecran] img{filter:invert(1) sepia(1) saturate(4) hue-rotate(75deg) brightness(.95)}
+:root[data-skin=ecran] #map image{filter:url(#phos)}
+:root[data-skin=ecran] button,:root[data-skin=ecran] .frame,:root[data-skin=ecran] .box{box-shadow:0 0 8px rgba(141,255,176,.18)}
+/* Forteresse sombre : parchemin brûlé, encre brune, rouge sang */
+:root[data-skin=sang]{--paper:#e3cfab;--paper2:#d6bd93;--ink:#2a130e;--ink2:#6b3a2c;--line:#a07f58;--blood:#8e1b10;--gold:#9c6a1c;--bg:#b99872;--card:#efe0c2;--mapbg:#cdb08a;--faint:#8f7354;--faint2:#9b7f5e;--wall:#2a130e;--glass:rgba(227,207,171,.88)}
+:root[data-skin=sang] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;background:radial-gradient(ellipse at center,transparent 55%,rgba(60,15,5,.38))}
+:root[data-skin=sang] #map image{filter:sepia(.35) contrast(1.06)}
+/* Cathédrale-usine : fer sombre, dorures */
+:root[data-skin=fer]{color-scheme:dark;--paper:#2a2622;--paper2:#34302a;--ink:#ecdfc2;--ink2:#c2b08a;--line:#5e5444;--blood:#e0675a;--gold:#d8ab45;--moss:#9fc28a;--tex:none;--title:Cinzel,"IM Fell English SC",serif;
+  --bg:#1b1916;--card:#36312a;--mapbg:#141210;--faint:#6d6250;--faint2:#6d6250;--wall:#0d0c0a;--glass:rgba(42,38,34,.88)}
+:root[data-skin=fer] h1,:root[data-skin=fer] h2{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#e9e2d0 var(--tex) center/512px;color:var(--ink);font:17px/1.4 var(--text);font-variant-numeric:lining-nums}
+html,body{margin:0;height:100%;background:var(--bg,#e9e2d0) var(--tex) center/512px;color:var(--ink);font:17px/1.4 var(--text);font-variant-numeric:lining-nums}
 .nb{font-family:var(--text)!important;font-weight:800!important;font-variant-numeric:lining-nums}
 body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .hidden{display:none!important}
@@ -73,8 +92,8 @@ button svg{flex:none}
 .h2{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
 .hearts{display:flex;gap:1px}
 .slots{display:flex;gap:3px}
-.slot{width:28px;height:28px;border:1.8px solid var(--ink);border-radius:5px;background:#fffaf0;display:flex;align-items:center;justify-content:center;position:relative}
-.slot.e{border-style:dashed;border-color:#a39a87;background:transparent}
+.slot{width:28px;height:28px;border:1.8px solid var(--ink);border-radius:5px;background:var(--card,#fffaf0);display:flex;align-items:center;justify-content:center;position:relative}
+.slot.e{border-style:dashed;border-color:var(--faint,#a39a87);background:transparent}
 .slot{position:relative}
 .pick{cursor:pointer}.pick circle{fill:transparent;stroke:#e0b445;stroke-width:3;stroke-dasharray:5 4;animation:pick 1.6s ease-in-out infinite}
 @keyframes pick{50%{stroke-opacity:.35}}
@@ -107,7 +126,7 @@ button svg{flex:none}
   #hud{padding-right:66px}
 }
 /* Boutons du plateau : discrets, dans les coins du bas, pour laisser voir les salles */
-#undoFab{position:absolute;left:10px;bottom:10px;z-index:4;display:flex;align-items:center;gap:6px;min-height:40px;height:40px;padding:0 12px 0 9px;font:700 14px/1 var(--text);color:var(--ink2);background:rgba(246,241,228,.88);border:1.5px solid var(--ink2);box-shadow:0 1px 4px rgba(29,29,27,.18)}
+#undoFab{position:absolute;left:10px;bottom:10px;z-index:4;display:flex;align-items:center;gap:6px;min-height:40px;height:40px;padding:0 12px 0 9px;font:700 14px/1 var(--text);color:var(--ink2);background:var(--glass,rgba(246,241,228,.88));border:1.5px solid var(--ink2);box-shadow:0 1px 4px rgba(29,29,27,.18)}
 #undoFab svg{width:20px;height:20px}
 </style>
 <div id="hud" class="hidden">
@@ -121,21 +140,21 @@ button svg{flex:none}
 
 <style>
 @media (pointer:fine){#mapWrap{cursor:grab}#mapWrap.grab,#mapWrap.grab *{cursor:grabbing!important;user-select:none}}
-#mapWrap{flex:1;min-height:0;overflow:auto;position:relative;background:#f3ecdc var(--tex) repeat;background-size:512px;background-attachment:local}
+#mapWrap{flex:1;min-height:0;overflow:auto;position:relative;background:var(--mapbg,#f3ecdc) var(--tex) repeat;background-size:512px;background-attachment:local}
 #map svg{display:block}
 .lit rect{fill:var(--pc,#3f6b4a);fill-opacity:.24}
-.wl{stroke:var(--ink);stroke-linecap:round;fill:none}
+.wl{stroke:var(--wall,var(--ink));stroke-linecap:round;fill:none}
 .ini{text-anchor:middle;dominant-baseline:central;fill:var(--paper);font-family:var(--text);font-weight:800}
 .hit{fill:transparent}
 .hit.on{stroke:var(--pc,#3f6b4a);stroke-width:3;stroke-dasharray:8 6;cursor:pointer;animation:dash 1.1s linear infinite}
 @keyframes dash{to{stroke-dashoffset:-28}}
-.gh rect:first-child{fill:rgba(246,241,228,.82);stroke:var(--ink2);stroke-width:1.8;stroke-dasharray:5 4}
+.gh rect:first-child{fill:var(--glass,rgba(246,241,228,.82));stroke:var(--ink2);stroke-width:1.8;stroke-dasharray:5 4}
 .gh text{text-anchor:middle;dominant-baseline:central;fill:var(--ink2);font-family:var(--title)}
 .gh.on{cursor:pointer}
 .gh.on rect:first-child{fill:var(--pc,#3f6b4a);fill-opacity:.2;stroke:var(--pc,#3f6b4a);stroke-width:3;animation:dash 1.1s linear infinite}
 .gh.on text{fill:var(--pc,#3f6b4a)}
 #mapArea{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
-#zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;z-index:4;border:1.5px solid var(--ink2);border-radius:999px;background:rgba(246,241,228,.88);box-shadow:0 1px 4px rgba(29,29,27,.18);overflow:hidden}
+#zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;z-index:4;border:1.5px solid var(--ink2);border-radius:999px;background:var(--glass,rgba(246,241,228,.88));box-shadow:0 1px 4px rgba(29,29,27,.18);overflow:hidden}
 #zoom button{width:40px;min-height:40px;height:40px;padding:0;border:0;border-radius:0;background:transparent;color:var(--ink2)}
 #zoom button+button{border-top:1px solid var(--line)}
 </style>
@@ -189,10 +208,11 @@ button svg{flex:none}
 .seg{display:flex;gap:6px}.seg button{flex:1}
 .seg button.on{background:var(--ink);color:var(--paper)}
 .pl{padding:6px 10px;margin-top:6px}
-.pl input{font:600 17px var(--text);flex:1;width:100%;padding:4px 10px;border:2px solid var(--ink);border-radius:10px;background:#fffaf0;color:var(--ink);min-height:38px}
+.pl input{font:600 17px var(--text);flex:1;width:100%;padding:4px 10px;border:2px solid var(--ink);border-radius:10px;background:var(--card,#fffaf0);color:var(--ink);min-height:38px}
 .pl .dot{width:34px;min-height:34px;height:34px;padding:0;flex:none;border:2px solid var(--paper);box-shadow:0 0 0 1.5px var(--ink)}
 .pl .rn{font:400 15px var(--title);white-space:nowrap;flex:none;max-width:34%;overflow:hidden;text-overflow:ellipsis}
 .seg.sm button{min-height:40px;padding:6px 10px}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%}
 .nb-row{display:flex;align-items:center;gap:10px;margin-top:8px}
 .nb-row .t{font-size:19px}
 .startbar{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));margin:10px -18px calc(-18px - env(safe-area-inset-bottom));padding:10px 18px calc(env(safe-area-inset-bottom) + 12px);background:var(--paper) var(--tex) center/512px;border-top:1.5px solid var(--line)}
@@ -284,11 +304,51 @@ const THEMES = {
     obst:{ n:'une herse fermée', N:'Herse', img:'obst/herse', ok:'Herse levée', txt:'Une lourde herse ferme la salle.' }, tool:{ n:'une manivelle', N:'Manivelle', img:'manivelle', g:'f', txt:'avec la manivelle, tu remontes la herse' },
     obst2:{ n:'des toiles géantes', N:'Toiles géantes', img:'obst/toiles', ok:'Toiles brûlées', txt:'D’énormes toiles d’araignée bouchent la salle.' }, tool2:{ n:'une torche', N:'Torche', img:'torche', g:'f', txt:'ta torche brûle les toiles' },
     relic:{ k:'passe', n:'le passe-partout du geôlier', N:'Passe-partout', img:'passe_partout', g:'m', d:'Ouvre tous les coffres, sans clé, autant de fois que tu veux.' },
-    mon:{ rat:['Nuée de chauves-souris','m22'], araignee:['Loup','m23'], momie:['Spectre','m10'], garde:['Geôlier','m41'], spadassin:['Chevalier noir','m47'], roi:['Vampire','m11'], mort:['Gargouille','m19'] } }
+    mon:{ rat:['Nuée de chauves-souris','m22'], araignee:['Loup','m23'], momie:['Spectre','m10'], garde:['Geôlier','m41'], spadassin:['Chevalier noir','m47'], roi:['Vampire','m11'], mort:['Gargouille','m19'] } },
+  // Univers inventés pour le jeu (ambiances science-fiction et fantastique sombre), avec leur propre apparence (skin)
+  vaisseau: { n:'Vaisseau abandonné', skin:'ecran', names:['L’épave du Céléris','La station Hadès-9','Le cargo Orpheus'],
+    decor:['v_caisses','v_console','v_cryo','v_tuyaux'],
+    obst:{ n:'un sas verrouillé', N:'Sas verrouillé', img:'obst/v_sas', ok:'Sas découpé', txt:'Un sas blindé ferme la coursive.' }, tool:{ n:'une découpeuse laser', N:'Découpeuse laser', img:'decoupeuse', g:'f', txt:'ta découpeuse laser ouvre le sas' },
+    obst2:{ n:'un couloir de vapeur', N:'Vapeur brûlante', img:'obst/v_vapeur', ok:'Vapeur traversée', txt:'Une vapeur brûlante remplit la salle.' }, tool2:{ n:'un masque à oxygène', N:'Masque à oxygène', img:'masque', g:'m', txt:'avec ton masque, tu traverses la vapeur' },
+    relic:{ k:'carte', n:'le téléporteur de poche', N:'Téléporteur', img:'teleporteur', g:'m', d:'Une seule fois : va directement dans une salle déjà découverte, sans compter de pas.' },
+    mon:{ rat:['Larve rampante','v01'], araignee:['Drone-araignée','v02'], momie:['Spore parasite','v03'], garde:['Robot de sécurité','v04'], spadassin:['Chasseur à lames','v05'], roi:['Mutant cuirassé','v06'], mort:['Reine de la ruche','v07'] },
+    heroes:{ guerrier:['Marine','vh1'], voleuse:['Éclaireuse','vh2'], magicien:['Ingénieure','vh3'], prince:['Capitaine','vh4'], spadassin:['Mercenaire','vh5'], prophetesse:['Androïde','vh6'] },
+    boss:['Le Dévoreur','v08'], merchant:['Bip, le robot marchand','v09'], img:{ coffre:'th/v_coffre', fontaine:'th/v_soins', entree:'th/v_entree' },
+    words:[['la fontaine','la borne de soins'],['une fontaine','une borne de soins'],['La fontaine','La borne de soins'],['Maudit','Infecté'],['maudit','infecté'],['le dragon','le Dévoreur'],['Le dragon','Le Dévoreur'],['du dragon','du Dévoreur'],['au dragon','au Dévoreur'],['Dragon','Dévoreur']] },
+  forteresse: { n:'Forteresse sombre', skin:'sang', names:['La forteresse de Morgrath','Le bastion des Cendres','La citadelle Noire'],
+    decor:['f_banniere','f_autel','f_ratelier','f_chaudron','f_statue','f_cranes'],
+    obst:{ n:'un mur de flammes', N:'Mur de flammes', img:'obst/f_flammes', ok:'Flammes traversées', txt:'Un mur de flammes barre la salle.' }, tool:{ n:'un bouclier runique', N:'Bouclier runique', img:'bouclier', g:'m', txt:'ton bouclier runique te protège des flammes' },
+    obst2:{ n:'un gouffre', N:'Gouffre', img:'obst/f_gouffre', ok:'Gouffre franchi', txt:'Un gouffre sans fond coupe la salle en deux.' }, tool2:{ n:'un grappin', N:'Grappin', img:'grappin', g:'m', txt:'tu lances ton grappin et tu passes de l’autre côté' },
+    relic:{ k:'eau', n:'la rune de puissance', N:'Rune de puissance', img:'rune', g:'f', d:'Une seule fois : gagne un combat sans lancer les dés contre un monstre de force 9 ou moins.' },
+    mon:{ rat:['Homme-rat','f01'], araignee:['Gobelin archer','f02'], momie:['Sorcier corrompu','f03'], garde:['Orc geôlier','f04'], spadassin:['Chevalier maudit','f05'], roi:['Seigneur orc','f06'], mort:['Démon ailé','f07'] },
+    heroes:{ guerrier:['Chevalier','fh1'], voleuse:['Rôdeuse','fh2'], magicien:['Mage de bataille','fh3'], prince:['Seigneur déchu','fh4'], spadassin:['Duelliste','fh5'], prophetesse:['Oracle','fh6'] },
+    boss:['Le Seigneur démon','f08'], merchant:['Borin, le nain renégat','f09'], img:{ coffre:'th/f_coffre' },
+    words:[['le dragon','le Seigneur démon'],['Le dragon','Le Seigneur démon'],['du dragon','du Seigneur démon'],['au dragon','au Seigneur démon'],['Dragon','Seigneur démon']] },
+  cathedrale: { n:'Cathédrale-usine', skin:'fer', names:['La cathédrale de Fer','L’usine-sanctuaire d’Ostral','La basilique des Engrenages'],
+    decor:['c_orgue','c_encensoir','c_ange','c_cables','c_autel'],
+    obst:{ n:'un champ de force', N:'Champ de force', img:'obst/c_champ', ok:'Champ de force coupé', txt:'Un champ de force bloque la salle.' }, tool:{ n:'un brouilleur', N:'Brouilleur', img:'brouilleur', g:'m', txt:'ton brouilleur coupe le champ de force' },
+    obst2:{ n:'une grille électrifiée', N:'Grille électrifiée', img:'obst/c_grille', ok:'Grille traversée', txt:'Le sol est une grille qui crépite d’éclairs.' }, tool2:{ n:'des gants isolants', N:'Gants isolants', img:'gants', g:'m', txt:'avec tes gants isolants, tu passes sans danger' },
+    relic:{ k:'passe', n:'la clé-code universelle', N:'Clé-code universelle', img:'cle_code', g:'f', d:'Ouvre tous les coffres, sans clé, autant de fois que tu veux.' },
+    mon:{ rat:['Crâne volant','c01'], araignee:['Mutant','c02'], momie:['Hérétique psychique','c03'], garde:['Servo-garde','c04'], spadassin:['Soldat renégat','c05'], roi:['Brute mutante','c06'], mort:['Prince démon','c07'] },
+    heroes:{ guerrier:['Templier','ch1'], voleuse:['Assassine','ch2'], magicien:['Techno-mage','ch3'], prince:['Inquisiteur','ch4'], spadassin:['Soldat d’élite','ch5'], prophetesse:['Sœur voyante','ch6'] },
+    boss:['La Machine de guerre','c08'], merchant:['Frère Rouage, le mécanicien','c09'], img:{ coffre:'th/c_coffre', fontaine:'th/c_soins' },
+    words:[['le dragon','la Machine de guerre'],['Le dragon','La Machine de guerre'],['du dragon','de la Machine de guerre'],['au dragon','à la Machine de guerre'],['Dragon','Machine de guerre']] }
 };
+// Images propres à l'univers (coffre, fontaine, entrée), sinon celles du donjon d'origine
+const TI = k => (theme().img && theme().img[k]) || { coffre:'coffre', fontaine:'fontaine', entree:'entree_escalier' }[k];
+// Mots propres à l'univers (la fontaine devient une borne de soins, le dragon devient le boss…)
+function tx(str) {
+  const T = theme(); if (!str || (!T.words && !T.heroes)) return str;
+  for (const [a, b] of T.words || []) str = str.split(a).join(b);
+  // Noms des héros dans les phrases (le guerrier → le Marine, la voleuse → l’Éclaireuse…)
+  if (T.heroes) HEROES.forEach((h, i) => { const o = BASE_HEROES[i].n.toLowerCase(), n = h.n, v = /^[aeiouyéèêàâîôûœh]/i.test(n);
+    for (const art of ['le ', 'la ', 'Le ', 'La ']) str = str.split(art + o).join(v ? (art[0] === 'L' ? 'L’' : 'l’') + n : art + n); });
+  return str;
+}
 const BASE_MON = JSON.parse(JSON.stringify(MON));
 // Le marchand : une salle par partie, il y reste. Trois objets tirés au hasard, payés en points de trésor.
-const MERCHANT = { n:'Grimbol le marchand', img:'h14' };
+const MERCHANT = { n:'Grimbol le marchand', img:'h14' }, BASE_MERCHANT = { ...MERCHANT };
+const BASE_HEROES = HEROES.map(h => ({ n: h.n, img: h.img }));
 const WARES = {
   potion: { n:'Potion de vie', d:'+2 cœurs tout de suite', prix:1 },
   feu:    { n:'Boule de feu', d:'+1 en combat (sort)', prix:1 },
@@ -301,9 +361,18 @@ const WARES = {
 // Donne aux monstres le nom et le portrait du thème (les forces et le butin ne changent pas)
 function applyTheme(k) {
   const T = THEMES[k] || THEMES.crypte;
+  curTheme = THEMES[k] ? k : 'crypte';
   for (const m in MON) { MON[m].n = BASE_MON[m].n; MON[m].img = BASE_MON[m].img; if (T.mon[m]) { MON[m].n = T.mon[m][0]; MON[m].img = T.mon[m][1]; } }
+  if (T.boss) { MON.dragon.n = T.boss[0]; MON.dragon.img = T.boss[1]; }
+  DRAGON.img = MON.dragon.img;
+  // Héros de l'univers : mêmes pouvoirs, autre nom et autre portrait
+  HEROES.forEach((h, i) => { const b = BASE_HEROES[i], o = T.heroes && T.heroes[h.k]; h.n = o ? o[0] : b.n; h.img = o ? o[1] : b.img; });
+  MERCHANT.n = T.merchant ? T.merchant[0] : BASE_MERCHANT.n; MERCHANT.img = T.merchant ? T.merchant[1] : BASE_MERCHANT.img;
+  document.documentElement.dataset.skin = T.skin || '';
+  const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = { ecran:'#06120c', sang:'#2a1714', fer:'#24221f' }[T.skin] || '#1d1d1b';
 }
-const theme = () => THEMES[G.theme] || THEMES.crypte;
+let curTheme = 'crypte';
+const theme = () => THEMES[(G && G.theme) || curTheme] || THEMES.crypte;
 // Objets du thème : deux outils (n = 1 ou 2), chacun franchit son obstacle, et un objet spécial
 const TOOL = n => n === 2 ? theme().tool2 : theme().tool;
 const OBST = n => n === 2 ? theme().obst2 : theme().obst;
@@ -393,8 +462,8 @@ function lootHtml(L, size = 22) {
 }
 // Carte de jeton : portrait, force en haut à droite, butin en bas
 function card(tok, sm) {
-  if (tok === 'sortie') return `<div class="card frame${sm ? ' sm' : ''}"><img class="face" src="sprites/entree_escalier.png" alt="Sortie" style="width:80%"></div>`;
-  if (tok === 'coffre') return `<div class="card frame${sm ? ' sm' : ''}"><img class="face" src="sprites/coffre.png" alt="Coffre" style="width:80%"></div>`;
+  if (tok === 'sortie') return `<div class="card frame${sm ? ' sm' : ''}"><img class="face" src="sprites/${TI('entree')}.png" alt="Sortie" style="width:80%"></div>`;
+  if (tok === 'coffre') return `<div class="card frame${sm ? ' sm' : ''}"><img class="face" src="sprites/${TI('coffre')}.png" alt="Coffre" style="width:80%"></div>`;
   const m = MON[tok];
   return `<div class="card frame${sm ? ' sm' : ''}"><span class="f">${m.f}</span><img class="face" src="sprites/pions/${m.img}.png" alt="${m.n}"><span class="l">${lootHtml(m.loot)}</span></div>`;
 }
@@ -456,7 +525,7 @@ const undoBtn = () => G.undo && G.undo.length ? `<button class="back" onclick="u
 let toastT = 0;
 function toast(text, kind = 'power', ms = 2800, pic) {
   const el = document.getElementById('toast');
-  el.className = 'show ' + kind; el.innerHTML = `${kind === 'tip' ? ic('door', 20) : kind === 'tool' ? objImg(pic || theme().tool.img, 24) : ic('dice', 20)}<span>${esc(text)}</span>`;
+  el.className = 'show ' + kind; el.innerHTML = `${kind === 'tip' ? ic('door', 20) : kind === 'tool' ? objImg(pic || theme().tool.img, 24) : ic('dice', 20)}<span>${esc(tx(text))}</span>`;
   clearTimeout(toastT); toastT = setTimeout(() => el.className = '', ms);
 }
 // Conseil de tutoriel : affiché une seule fois (on peut les revoir depuis le menu)
@@ -469,7 +538,7 @@ function hint(key, text) {
 const powerToast = (p, txt) => toast(`${heroOf(p).n} : ${txt}`);
 
 // ================= Fenêtres =================
-function sheet(html, full, keep) { const s = document.getElementById('sheet'), top = s.scrollTop; s.innerHTML = html; s.classList.toggle('full', !!full); s.scrollTop = keep ? top : 0; document.getElementById('veil').classList.remove('hidden'); }
+function sheet(html, full, keep) { const s = document.getElementById('sheet'), top = s.scrollTop; s.innerHTML = tx(html); s.classList.toggle('full', !!full); s.scrollTop = keep ? top : 0; document.getElementById('veil').classList.remove('hidden'); }
 function closeSheet() { document.getElementById('veil').classList.add('hidden'); }
 
 // ================= Démarrage =================
@@ -488,7 +557,7 @@ function renderStart(keep) {
   h += `<div class="seg" style="margin-top:12px">${MODES.map(m => `<button class="${s.mode === m.k ? 'on' : ''}" onclick="setup.mode='${m.k}';renderStart(1)">${m.k === 'dragon' ? 'Réveil du dragon' : m.n}</button>`).join('')}</div>
     <p class="small center" style="margin:5px 0 4px">${md.d}</p>`;
   if (s.mode === 'dragon') h += `<div class="seg sm"><button class="${s.team ? 'on' : ''}" onclick="setup.team=true;renderStart(1)">Ensemble</button><button class="${s.team ? '' : 'on'}" onclick="setup.team=false;renderStart(1)">Chacun pour soi</button></div>`;
-  h += `<div class="nb-row"><span class="t">Donjon</span><div class="seg sm" style="flex:1">${[['hasard','Au hasard'],['crypte','Crypte'],['mine','Mine'],['chateau','Château']].map(([k, n]) => `<button class="${s.theme === k ? 'on' : ''}" onclick="setup.theme='${k}';renderStart(1)" style="padding:6px 4px;font-size:15px">${n}</button>`).join('')}</div></div>`;
+  h += `<div class="nb-row" style="align-items:flex-start"><span class="t" style="padding-top:10px">Donjon</span><div class="seg sm wrap" style="flex:1">${[['hasard','Au hasard'],['crypte','Crypte'],['mine','Mine'],['chateau','Château'],['vaisseau','Vaisseau'],['forteresse','Forteresse'],['cathedrale','Cathédrale']].map(([k, n]) => `<button class="${s.theme === k ? 'on' : ''}" onclick="setup.theme='${k}';applyTheme(setup.theme==='hasard'?'crypte':setup.theme);renderStart(1)" style="padding:6px 4px;font-size:15px">${n}</button>`).join('')}</div></div>`;
   h += `<div class="nb-row"><span class="t">Héros</span><div class="seg sm" style="flex:1">${[1,2,3,4].map(n => `<button class="${s.n === n ? 'on' : ''}" onclick="setup.n=${n};renderStart(1)">${n}</button>`).join('')}</div></div>`;
   for (let i = 0; i < s.n; i++) {
     const p = s.pl[i], H = HEROES.find(x => x.k === p.role);
@@ -812,7 +881,7 @@ function arrive(tile, isNew) {
   if (isNew && tile.type === 'couloir') say(tile.fountain ? 'Un couloir avec une fontaine : finis ton tour ici pour te soigner.' : tile.portal ? 'Un couloir avec un portail : il mène aux autres portails.' : 'Un couloir vide.');
   if (tile.token === 'coffre') hint('coffre', 'Un coffre s’ouvre avec une clé. Les clés se gagnent sur le monstre de force 8.');
   if (tile.fountain) hint('fontaine', 'Fontaine : finis ton tour ici pour récupérer tous tes cœurs.');
-  if (tile.token === 'coffre') say(relicK(p) === 'passe' ? 'Un coffre ! Ton passe-partout l’ouvre.' : p.key ? 'Un coffre ! Tu as une clé : tu peux l’ouvrir.' : 'Un coffre fermé. Il faut une clé, gagnée sur un squelette gardien.');
+  if (tile.token === 'coffre') say(relicK(p) === 'passe' ? `Un coffre ! ${theme().relic.N} l’ouvre.` : p.key ? 'Un coffre ! Tu as une clé : tu peux l’ouvrir.' : 'Un coffre fermé. Il faut une clé, gagnée sur un squelette gardien.');
   if (G.turn.left <= 0 && !G.turn.done) G.msg += ' Plus de déplacements : termine ton tour.';
   render(); save();
 }
@@ -868,7 +937,7 @@ function placeToken(tile, tok, from, rift) {
     tile.token = 'coffre';
     say(rift ? 'Un coffre sort de la faille.' : 'Pas de monstre ici : un coffre.');
     arrive(tile, false);
-    sheet(`<div class="pic">${card('coffre')}</div><h2 class="center">Un coffre</h2><p class="center">${relicK(p) === 'passe' ? 'Ton passe-partout l’ouvre : utilise le bouton en bas.' : p.key ? 'Tu as une clé : ouvre-le avec le bouton en bas.' : 'Il est fermé. Il faut une clé, gagnée sur un squelette gardien. Tu peux continuer ton chemin.'}</p><div class="col"><button class="main" onclick="closeSheet()">Continuer</button>${undoBtn('Oups, reculer')}</div>`);
+    sheet(`<div class="pic">${card('coffre')}</div><h2 class="center">Un coffre</h2><p class="center">${relicK(p) === 'passe' ? `${theme().relic.N} l’ouvre : utilise le bouton en bas.` : p.key ? 'Tu as une clé : ouvre-le avec le bouton en bas.' : 'Il est fermé. Il faut une clé, gagnée sur un squelette gardien. Tu peux continuer ton chemin.'}</p><div class="col"><button class="main" onclick="closeSheet()">Continuer</button>${undoBtn('Oups, reculer')}</div>`);
     return;
   }
   tile.token = tok;
@@ -910,7 +979,7 @@ function renderFight(rolling) {
     <div class="vs"><div class="who">${heroPor(p, 92)}<div style="margin-top:6px"><b>${esc(p.name)}</b><br><span class="small">armes +${force(p)}${F.prem ? ' · prémonition +1' : ''}</span></div></div><div class="x">contre</div><div class="who">${card(F.mon)}<div style="margin-top:2px"><b>${m.n}</b></div></div></div>`;
   if (!F.dice) {
     h += `<p class="calc">Il faut faire <b style="font-size:22px">plus que ${m.f}</b> avec deux dés et tes armes.${P === 'voleuse' ? '<br><span class="small">La voleuse gagne aussi à égalité.</span>' : ''}</p>
-      <div class="col"><button class="red" onclick="fightRoll()">${ic('dice', 22, 'none', 'var(--paper)')} Lancer les dés</button>${relicK(p) === 'eau' && m.f <= 9 && !F.wake ? `<button onclick="fightHoly()">${objImg('eau_benite', 28)} Eau bénite : victoire sans dés</button>` : ''}${undoBtn('Oups, reculer')}</div>`;
+      <div class="col"><button class="red" onclick="fightRoll()">${ic('dice', 22, 'none', 'var(--paper)')} Lancer les dés</button>${relicK(p) === 'eau' && m.f <= 9 && !F.wake ? `<button onclick="fightHoly()">${objImg(theme().relic.img, 28)} ${theme().relic.N} : victoire sans dés</button>` : ''}${undoBtn('Oups, reculer')}</div>`;
   } else {
     const tot = fightTotal();
     h += `<div class="dice${rolling ? ' rolling' : ''}" id="dice">${dieSvg(F.dice[0])}${dieSvg(F.dice[1])}</div>`;
@@ -966,7 +1035,7 @@ function fightResolve() {
   const F = G.fight, p = cur(), m = MON[F.mon], tile = G.tiles[F.k];
   const P = pw(p), tot = F.holy ? 99 : fightTotal();
   const lines = [];
-  if (F.holy) lines.push(`L’eau bénite fait fuir ${m.n} : victoire sans lancer les dés !`);
+  if (F.holy) lines.push(`${theme().relic.N} : ${m.n} est vaincu sans lancer les dés !`);
   F.calc = F.holy ? null : { d: F.dice.slice(), txt: `${F.dice[0]} + ${F.dice[1]} (dés) + ${force(p)} (armes)${F.sac ? ' + 1 (sacrifice)' : ''}${F.prem ? ' + 1 (prémonition)' : ''}${F.fire ? ` + ${F.fire} (boule de feu)` : ''} = <b>${tot}</b> contre ${m.f}` };
   if (F.fire) { useSpells(p, 'feu', F.fire); if (P === 'magicien') powerToast(p, 'il garde ses boules de feu !'); lines.push(P === 'magicien' ? 'Le magicien garde ses boules de feu.' : `Boule${F.fire > 1 ? 's' : ''} de feu utilisée${F.fire > 1 ? 's' : ''}.`); }
   let kind;
@@ -1136,7 +1205,7 @@ function openChest() {
     if (p.spells.length < 3) { p.spells.push('portail'); rare = 'Au fond du coffre : un portail de guérison ! Il téléporte sur une fontaine et rend tous les cœurs. Usage unique.'; }
     else { t.floor.push({ t:'sort', k:'portail' }); rare = 'Au fond du coffre : un portail de guérison, mais il a déjà 3 sorts. Il reste par terre.'; }
   }
-  say(`${p.name} ouvre le coffre : +1 trésor. ${passe ? 'Le passe-partout sert encore.' : 'La clé est utilisée.'}${rare ? ' ' + rare : ''}`);
+  say(`${p.name} ouvre le coffre : +1 trésor. ${passe ? `${theme().relic.N} sert encore.` : 'La clé est utilisée.'}${rare ? ' ' + rare : ''}`);
   G.turn.done = true; render(); save();
   sheet(`<div class="pic" style="position:relative"><img class="chestfx" src="sprites/butin.png" alt="" style="width:150px">${calm() ? '' : Array.from({ length: 10 }, (_, i) => `<i class="spark" style="left:50%;top:50%;--dx:${Math.round(Math.cos(i * .63) * 110)}px;--dy:${Math.round(Math.sin(i * .63) * 80)}px;animation-delay:${.15 + (i % 3) * .08}s"></i>`).join('')}</div><h2 class="center">Coffre ouvert</h2><p class="center">+1 point de trésor. ${esc(p.name)} a ${num(score(p))} point(s).</p>${rare ? `<div class="box frame" style="display:flex;gap:10px;align-items:center"><img src="sprites/portail.png" alt="" style="width:64px;flex:none"><p style="margin:0">${rare}</p></div>` : ''}<div class="col"><button class="main" onclick="closeSheet();endTurn()">Fin du tour</button></div>`);
 }
@@ -1178,15 +1247,15 @@ function healAt(x, y) {
   say(`${p.name} traverse le portail de guérison : 5 cœurs. Il peut encore se déplacer.`);
   render(); save();
 }
-function cancelPortal() { const c = mode === 'carte'; mode = null; say(c ? 'Tu ranges la carte.' : 'Portail annulé.'); render(); }
+function cancelPortal() { const c = mode === 'carte'; mode = null; say(c ? `Tu ranges ${theme().relic.n}.` : 'Portail annulé.'); render(); }
 // Carte des galeries (mine) : une fois, aller dans une salle déjà découverte sans compter de pas
 const mapOk = (p, t) => !(t.x === p.x && t.y === p.y) && !(t.token && MON[t.token]) && !(G.drag && G.drag.x === t.x && G.drag.y === t.y) && canPass(p, t);
-function useMap() { mode = 'carte'; say('Carte des galeries : touche une salle déjà découverte entourée de ta couleur.'); render(); }
+function useMap() { mode = 'carte'; say(`${theme().relic.N} : touche une salle déjà découverte entourée de ta couleur.`); render(); }
 function mapAt(x, y) {
   const p = cur(), t = tileAt(x, y); if (!t || !mapOk(p, t)) return;
   pushUndo();
   p.x = x; p.y = y; p.relic = false; mode = null;
-  say(`${p.name} suit la carte des galeries et arrive dans la salle. Il peut encore se déplacer.`);
+  say(`${p.name} utilise ${theme().relic.n} et arrive dans la salle. Il peut encore se déplacer.`);
   arrive(t, false);
 }
 const healLeft = p => nSpell(p, 'soin') - (pw(p) === 'magicien' ? (G.turn.soin || 0) : 0);
@@ -1266,9 +1335,9 @@ function confirmNew() {
 function slotHtml(kind, item) {
   if (kind === 'outil' || kind === 'outil2') { const T = TOOL(kind === 'outil2' ? 2 : 1); return `<div class="slot${item ? '' : ' e'}" title="${T.N}">${objImg(T.img, 22, !item)}</div>`; }
   if (kind === 'relique') return item ? `<div class="slot rel" title="${theme().relic.N}">${objImg(theme().relic.img, 22)}</div>` : '';
-  if (kind === 'arme') return item ? `<div class="slot">${ic('sword', 20)}<b>${item.v}</b></div>` : `<div class="slot e">${ic('sword', 18, 'none', '#b5ac99')}</div>`;
-  if (kind === 'cle') return item ? `<div class="slot" title="${+item} clé${item > 1 ? 's' : ''}">${ic('key', 20)}${item > 1 ? `<b class="nb">${+item}</b>` : ''}</div>` : `<div class="slot e">${ic('key', 18, 'none', '#b5ac99')}</div>`;
-  return item ? `<div class="slot" title="${item === 'feu' ? 'Boule de feu' : item === 'portail' ? 'Portail de guérison' : 'Sort de soins'}">${item === 'feu' ? ic('fire', 21, '#e9b44c') : item === 'portail' ? '<img src="sprites/portail.png" alt="" style="width:88%">' : ic('heart', 19, '#b3261e')}</div>` : `<div class="slot e">${ic('scroll', 18, 'none', '#b5ac99')}</div>`;
+  if (kind === 'arme') return item ? `<div class="slot">${ic('sword', 20)}<b>${item.v}</b></div>` : `<div class="slot e">${ic('sword', 18, 'none', 'var(--faint2,#b5ac99)')}</div>`;
+  if (kind === 'cle') return item ? `<div class="slot" title="${+item} clé${item > 1 ? 's' : ''}">${ic('key', 20)}${item > 1 ? `<b class="nb">${+item}</b>` : ''}</div>` : `<div class="slot e">${ic('key', 18, 'none', 'var(--faint2,#b5ac99)')}</div>`;
+  return item ? `<div class="slot" title="${item === 'feu' ? 'Boule de feu' : item === 'portail' ? 'Portail de guérison' : 'Sort de soins'}">${item === 'feu' ? ic('fire', 21, '#e9b44c') : item === 'portail' ? '<img src="sprites/portail.png" alt="" style="width:88%">' : ic('heart', 19, '#b3261e')}</div>` : `<div class="slot e">${ic('scroll', 18, 'none', 'var(--faint2,#b5ac99)')}</div>`;
 }
 function showHero() {
   const p = cur(), H = heroOf(p);
@@ -1455,16 +1524,16 @@ function render() {
   document.getElementById('who').style.color = p.color;
   document.getElementById('role').textContent = HR.n;
   const left = G.turn.done ? 0 : G.turn.left;
-  document.getElementById('steps').innerHTML = [0,1,2,3].map(i => ic('foot', 20, i < left ? 'var(--ink)' : 'none', i < left ? 'var(--ink)' : '#b5ac99')).join('');
+  document.getElementById('steps').innerHTML = [0,1,2,3].map(i => ic('foot', 20, i < left ? 'var(--ink)' : 'none', i < left ? 'var(--ink)' : 'var(--faint2,#b5ac99)')).join('');
   document.getElementById('steps').setAttribute('aria-label', left + ' déplacements');
   const w = p.weapons;
   document.getElementById('stats').innerHTML = `${heartsRow(p, 21)}<span class="slots">${slotHtml('arme', w[0])}${slotHtml('arme', w[1])}${slotHtml('cle', p.key)}${slotHtml('outil', p.tool)}${slotHtml('outil2', p.tool2)}${slotHtml('relique', p.relic)}${slotHtml('sort', p.spells[0])}${slotHtml('sort', p.spells[1])}${slotHtml('sort', p.spells[2])}</span><span class="gold">${ic('chest', 22)}${num(score(p))}</span>`;
   const mb = document.getElementById('modeBar');
-  if (G.mode === 'dragon') { const d = dragonDist(); mb.innerHTML = `<div class="wake"><img class="por" src="sprites/pions/${DRAGON.img}.png" alt="" style="width:24px;height:24px;box-shadow:0 0 0 2px ${G.drag ? '#9c2a1e' : '#1d1d1b'}"><span>${!G.drag ? 'Le dragon dort quelque part…' : G.drag.stun ? `Le dragon est étourdi (${G.drag.stun} manche${G.drag.stun > 1 ? 's' : ''})` : d === 0 ? 'Le dragon est dans ta salle !' : d != null ? `<b style="color:var(--blood)">Le dragon est réveillé</b> : à ${d} salle${d > 1 ? 's' : ''}` : 'Le dragon est réveillé'}</span>${team() ? `<span style="margin-left:auto">Équipe ${ic('chest', 16)} <b class="nb">${num(G.players.reduce((s, q) => s + score(q), 0))}</b></span>` : ''}</div>`; }
+  if (G.mode === 'dragon') { const d = dragonDist(); mb.innerHTML = tx(`<div class="wake"><img class="por" src="sprites/pions/${DRAGON.img}.png" alt="" style="width:24px;height:24px;box-shadow:0 0 0 2px ${G.drag ? '#9c2a1e' : '#1d1d1b'}"><span>${!G.drag ? 'Le dragon dort quelque part…' : G.drag.stun ? `Le dragon est étourdi (${G.drag.stun} manche${G.drag.stun > 1 ? 's' : ''})` : d === 0 ? 'Le dragon est dans ta salle !' : d != null ? `<b style="color:var(--blood)">Le dragon est réveillé</b> : à ${d} salle${d > 1 ? 's' : ''}` : 'Le dragon est réveillé'}</span>${team() ? `<span style="margin-left:auto">Équipe ${ic('chest', 16)} <b class="nb">${num(G.players.reduce((s, q) => s + score(q), 0))}</b></span>` : ''}</div>`); }
   else mb.innerHTML = '';
   const pe = document.getElementById('power');
   pe.className = p.cursed ? 'off' : '';
-  pe.innerHTML = p.cursed ? `${ic('skull', 18, 'none', 'var(--blood)')} Maudit : pouvoir perdu jusqu’à la fontaine` : `Pouvoir : ${HR.s}`;
+  pe.innerHTML = tx(p.cursed ? `${ic('skull', 18, 'none', 'var(--blood)')} Maudit : pouvoir perdu jusqu’à la fontaine` : `Pouvoir : ${HR.s}`);
   // Tous les autres héros, toujours visibles, avec ce qui a changé pendant ce tour
   const snap = G.snap || {};
   const minis = q => `<span class="slots">${slotHtml('arme', q.weapons[0])}${slotHtml('arme', q.weapons[1])}${slotHtml('cle', q.key)}${slotHtml('outil', q.tool)}${slotHtml('outil2', q.tool2)}${slotHtml('relique', q.relic)}${slotHtml('sort', q.spells[0])}${slotHtml('sort', q.spells[1])}${slotHtml('sort', q.spells[2])}</span>`;
@@ -1472,7 +1541,7 @@ function render() {
     <div class="l2">${active(q) ? minis(q) : ''}${badges(deltas(q, snap[q.id]))}</div></div>`).join('');
   // Grand écran : une fiche complète par héros, côte à côte
   document.getElementById('cards').innerHTML = G.players.map(q => { const H = heroOf(q), me = q === p; return `<div class="pc frame${me ? ' me' : ''}${active(q) ? '' : ' off'}" onclick="${me ? 'showHero()' : ''}">${me ? '<span class="tag">À toi de jouer</span>' : ''}
-    <div class="hd">${heroPor(q, me ? 58 : 48)}<div style="min-width:0;flex:1"><div class="nm" style="color:${q.color}">${esc(q.name)}</div><div class="rl">${H.n}${active(q) ? '' : q.captured ? ' · capturé' : ' · sorti'}</div></div>${me ? `<div style="display:flex">${[0,1,2,3].map(i => ic('foot', 18, i < left ? 'var(--ink)' : 'none', i < left ? 'var(--ink)' : '#b5ac99')).join('')}</div>` : ''}</div>
+    <div class="hd">${heroPor(q, me ? 58 : 48)}<div style="min-width:0;flex:1"><div class="nm" style="color:${q.color}">${esc(q.name)}</div><div class="rl">${H.n}${active(q) ? '' : q.captured ? ' · capturé' : ' · sorti'}</div></div>${me ? `<div style="display:flex">${[0,1,2,3].map(i => ic('foot', 18, i < left ? 'var(--ink)' : 'none', i < left ? 'var(--ink)' : 'var(--faint2,#b5ac99)')).join('')}</div>` : ''}</div>
     <div class="rw">${heartsRow(q, 19)}<span class="gold" style="margin-left:auto">${ic('chest', 20)}${num(score(q))}</span></div>
     <div class="rw">${slotHtml('arme', q.weapons[0])}${slotHtml('arme', q.weapons[1])}${slotHtml('cle', q.key)}${slotHtml('outil', q.tool)}${slotHtml('outil2', q.tool2)}${slotHtml('relique', q.relic)}${slotHtml('sort', q.spells[0])}${slotHtml('sort', q.spells[1])}${slotHtml('sort', q.spells[2])}${badges(deltas(q, snap[q.id]))}</div>
     <div class="pw${q.cursed ? ' off' : ''}">${q.cursed ? 'Maudit : pouvoir perdu jusqu’à la fontaine' : 'Pouvoir : ' + H.s}</div></div>`; }).join('');
@@ -1534,7 +1603,7 @@ function render() {
     const mine = t.x === p.x && t.y === p.y && !G.fight && !G.turn.done && !mode;
     for (const it of t.floor.filter(it => it.t === 'outil' || it.t === 'relique')) { const c = corner(); if (c) { const [x, y] = at(c), r = SUB * .6; if (mine) picks.push({ x, y, r: r * 1.15, a: `takeItem(${t.floor.indexOf(it)})` }); const src = it.t === 'outil' ? TOOL(it.n || 1).img : theme().relic.img; marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#f6f1e4" stroke="#b8862b" stroke-width="2.5"/><image href="sprites/objets/${src}.png" x="${x - r * .8}" y="${y - r * .8}" width="${r * 1.6}" height="${r * 1.6}"/>`; } }
     if (t.shop) { const c = used.has('2,2') ? free() : '2,2'; if (c) { const [x, y] = at(c), r = SUB * .72; marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#b8862b" stroke="#1d1d1b" stroke-width="2"/><image href="sprites/pions/${MERCHANT.img}.png" x="${x - r * .86}" y="${y - r * .86}" width="${r * 1.72}" height="${r * 1.72}"/>${t.shop.length ? `<circle cx="${x + r * .8}" cy="${y + r * .7}" r="${SUB * .34}" fill="#f6f1e4" stroke="#b8862b" stroke-width="1.5"/><text x="${x + r * .8}" y="${y + r * .72}" font-size="${SUB * .44}" class="ini" style="fill:#1d1d1b">${t.shop.length}</text>` : ''}`; } }
-    if (t.token === 'coffre') { const c = used.has('2,2') ? free() : '2,2'; if (c && mine && (p.key || relicK(p) === 'passe')) { const [x, y] = at(c); used.delete(c); picks.push({ x, y, r: SUB * .85, a: 'openChest()' }); } marks += img(c, 'coffre.png', SUB * 1.5); }
+    if (t.token === 'coffre') { const c = used.has('2,2') ? free() : '2,2'; if (c && mine && (p.key || relicK(p) === 'passe')) { const [x, y] = at(c); used.delete(c); picks.push({ x, y, r: SUB * .85, a: 'openChest()' }); } marks += img(c, TI('coffre') + '.png', SUB * 1.5); }
     else if (t.token) {
       const m = MON[t.token], [x, y] = at(used.has('2,2') ? free() : '2,2'), r = SUB * .72;
       marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#9c2a1e" stroke="#f6f1e4" stroke-width="2"/><image href="sprites/pions/${m.img}.png" x="${x - r * .86}" y="${y - r * .86}" width="${r * 1.72}" height="${r * 1.72}"/>
@@ -1542,11 +1611,11 @@ function render() {
     }
     if (t.fountain) {
       const c = t.type === 'depart' ? corner() : (used.has('2,2') ? free() : '2,2');
-      if (c) { const [x, y] = at(c), z = SUB * 1.35; marks += `<image href="sprites/fontaine.png" x="${x - z / 2}" y="${y - z / 2}" width="${z}" height="${z}"/><path d="${heartPath(x, y, SUB * .42)}" fill="#b3261e" stroke="#f6f1e4" stroke-width="1.2"/>`; }
+      if (c) { const [x, y] = at(c), z = SUB * 1.35; marks += `<image href="sprites/${TI('fontaine')}.png" x="${x - z / 2}" y="${y - z / 2}" width="${z}" height="${z}"/><path d="${heartPath(x, y, SUB * .42)}" fill="#b3261e" stroke="#f6f1e4" stroke-width="1.2"/>`; }
     }
     if (t.portal) marks += img(used.has('2,2') ? free() : '2,2', 'portail.png', SUB * 1.35);
-    if (t.exit) marks += img(used.has('2,2') ? free() : '2,2', 'entree_escalier.png', SUB * 1.9);
-    if (G.mode === 'dragon' && t.type === 'depart') marks += img(free(), 'entree_escalier.png', SUB * 1.6);
+    if (t.exit) marks += img(used.has('2,2') ? free() : '2,2', TI('entree') + '.png', SUB * 1.9);
+    if (G.mode === 'dragon' && t.type === 'depart') marks += img(free(), TI('entree') + '.png', SUB * 1.6);
     if (G.drag && G.drag.x === t.x && G.drag.y === t.y) { const c = used.has('2,2') ? free() : '2,2'; if (c) { const [x, y] = at(c), r = SUB * .8; marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#9c2a1e" stroke="#1d1d1b" stroke-width="2.5"/><image href="sprites/pions/${DRAGON.img}.png" x="${x - r * .86}" y="${y - r * .86}" width="${r * 1.72}" height="${r * 1.72}"/>`; } }
     if (t.faille) { const c = corner(); if (c) { const [x, y] = at(c); marks += `<path d="M${x - SUB * .35} ${y - SUB * .45} L${x + SUB * .05} ${y - SUB * .05} L${x - SUB * .1} ${y + SUB * .05} L${x + SUB * .35} ${y + SUB * .45}" fill="none" stroke="#1d1d1b" stroke-width="${SUB * .14}" stroke-linecap="round" stroke-linejoin="round"/>`; } }
     if (t.floor.some(it => it.t !== 'outil' && it.t !== 'relique')) { const c = corner(); if (c && mine) { const [x, y] = at(c); used.delete(c); picks.push({ x, y, r: SUB * .7, a: 'lootSheet()' }); } marks += img(c, 'butin.png', SUB * 1.05); }
@@ -1570,7 +1639,7 @@ function render() {
   map.style.setProperty('--pc', p.color);
   const prevPawn = lastPawnPos, prevSub = lastPawnSub;
   map.style.width = W + 'px'; map.style.height = H + 'px';
-  map.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+  map.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${theme().skin === 'ecran' ? '<defs><filter id="phos" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="-.165 -.3245 -.0605 0 .55  -.3 -.59 -.11 0 1  -.207 -.4071 -.0759 0 .69  0 0 0 1 0"/></filter></defs>' : ''}
     ${rockImg}${floor}<g class="lit">${lit}</g><path d="${walls}" class="wl" stroke-width="${ww}"/>${doors}${trailSvg(tp, ox, oy, C, p.color)}${marks}${hits}</svg>`;
   // Les pions glissent de leur ancienne place à la nouvelle
   if (prevSub === SUB && !calm()) map.querySelectorAll('.pawn').forEach(g => {
@@ -1600,19 +1669,19 @@ function render() {
   }
 
   // Bas : ce qui vient de se passer, et ce qu'on peut faire
-  document.getElementById('msg').textContent = G.msg || '';
+  document.getElementById('msg').textContent = tx(G.msg || '');
   const t = here(p), A = [];
   if (!G.over && !G.fight) {
     if (mode === 'heal') A.push(`<button onclick="cancelPortal()">Annuler le portail</button>`);
-    if (mode === 'carte') A.push(`<button onclick="cancelPortal()">Ranger la carte</button>`);
+    if (mode === 'carte') A.push(`<button onclick="cancelPortal()">Annuler : ${theme().relic.N.toLowerCase()}</button>`);
     else if (!G.turn.done) {
-      if (t.token === 'coffre' && (p.key || relicK(p) === 'passe')) A.push(`<button class="go" onclick="openChest()">${relicK(p) === 'passe' ? objImg('passe_partout', 24) : ic('key', 20, 'none', 'var(--paper)')} Ouvrir le coffre</button>`);
-      if (relicK(p) === 'carte' && mode !== 'carte') A.push(`<button onclick="useMap()">${objImg('carte', 26)} Carte des galeries</button>`);
+      if (t.token === 'coffre' && (p.key || relicK(p) === 'passe')) A.push(`<button class="go" onclick="openChest()">${relicK(p) === 'passe' ? objImg(theme().relic.img, 24) : ic('key', 20, 'none', 'var(--paper)')} Ouvrir le coffre</button>`);
+      if (relicK(p) === 'carte' && mode !== 'carte') A.push(`<button onclick="useMap()">${objImg(theme().relic.img, 26)} ${theme().relic.N}</button>`);
       t.floor.forEach((it, i) => A.push(`<button ${canTake(p, it) ? '' : 'disabled'} onclick="takeItem(${i})">${itemIc(it)} Ramasser ${itemName(it)}</button>`));
       if (nSpell(p, 'portail') > 0 && (p.lives < 5 || p.cursed)) A.push(`<button onclick="usePortal()"><img src="sprites/portail.png" alt="" width="24" height="24"> Portail de guérison</button>`);
       if (healLeft(p) > 0 && p.lives < 5) A.push(`<button onclick="castHeal()">${ic('heart', 20, '#b3261e')} Sort de soins (+1 cœur)</button>`);
       if (t.shop && t.shop.length) A.push(`<button class="go" onclick="openShop()"><img class="por" src="sprites/pions/${MERCHANT.img}.png" alt="" width="26" height="26"> Le marchand</button>`);
-      if (canExit(p)) A.push(`<button class="go" onclick="confirmExit()"><img src="sprites/entree_escalier.png" alt="" width="26" height="26"> Sortir du donjon</button>`);
+      if (canExit(p)) A.push(`<button class="go" onclick="confirmExit()"><img src="sprites/${TI('entree')}.png" alt="" width="26" height="26"> Sortir du donjon</button>`);
       if (mates(p).length && myItems(p).length) A.push(`<button onclick="openGive()">${ic('swap', 20)} Donner un objet</button>`);
       if (pw(p) === 'prince' && G.turn.moves === 0 && G.players.length > 1) A.push(`<button onclick="openSwap()">${ic('swap', 20)} Échanger de place</button>`);
     }
@@ -1620,7 +1689,7 @@ function render() {
     const heal = t.fountain && (p.lives < 5 || p.cursed);
     A.push(`<button id="endBtn" class="${stuck ? 'go' : 'main'}" onclick="endTurn()">${heal ? 'Fin du tour et soins à la fontaine' : 'Fin du tour'}</button>`);
   }
-  document.getElementById('acts').innerHTML = A.join('');
+  document.getElementById('acts').innerHTML = tx(A.join(''));
   // Bouton Annuler à part, sur le côté du plateau, loin de « Fin du tour »
   const fab = document.getElementById('undoFab'), canUndo = !G.over && !G.fight && ((G.undo && G.undo.length) || (G.turnUndo && !G.turn.moves));
   fab.classList.toggle('hidden', !canUndo);
