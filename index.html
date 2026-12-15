@@ -101,9 +101,9 @@ button svg{flex:none}
   #hud #menuBtn{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:2}
   #hud{padding-right:66px}
 }
-#undoFab{position:fixed;left:10px;top:46%;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px}
-#undoFab button{width:56px;min-height:56px;height:56px;padding:0;background:var(--paper) var(--tex) center/512px;border-width:2.5px}
-#undoFab span{font:800 12px/1 var(--text);background:var(--paper);padding:2px 6px;border-radius:999px;border:1.5px solid var(--ink)}
+/* Boutons du plateau : discrets, dans les coins du bas, pour laisser voir les salles */
+#undoFab{position:absolute;left:10px;bottom:10px;z-index:4;display:flex;align-items:center;gap:6px;min-height:40px;height:40px;padding:0 12px 0 9px;font:700 14px/1 var(--text);color:var(--ink2);background:rgba(246,241,228,.88);border:1.5px solid var(--ink2);box-shadow:0 1px 4px rgba(29,29,27,.18)}
+#undoFab svg{width:20px;height:20px}
 </style>
 <div id="hud" class="hidden">
   <div class="h1"><img id="hudPor" class="por" alt="" onclick="showHero()"><div class="hname" onclick="showHero()"><span id="who"></span><span id="role"></span> <span id="myDelta"></span></div><div id="steps" aria-label="Déplacements"></div></div><button id="menuBtn" onclick="openMenu()" aria-label="Menu"></button>
@@ -113,10 +113,9 @@ button svg{flex:none}
   <div id="others"></div>
   <div id="cards"></div>
 </div>
-<div id="undoFab" class="hidden"><button onclick="undoAny()" aria-label="Annuler"></button><span>Annuler</span></div>
 
 <style>
-#mapWrap{flex:1;overflow:auto;position:relative;background:#f3ecdc var(--tex) repeat;background-size:512px;background-attachment:local}
+#mapWrap{flex:1;min-height:0;overflow:auto;position:relative;background:#f3ecdc var(--tex) repeat;background-size:512px;background-attachment:local}
 #map svg{display:block}
 .lit rect{fill:var(--pc,#3f6b4a);fill-opacity:.24}
 .wl{stroke:var(--ink);stroke-linecap:round;fill:none}
@@ -129,11 +128,14 @@ button svg{flex:none}
 .gh.on{cursor:pointer}
 .gh.on rect:first-child{fill:var(--pc,#3f6b4a);fill-opacity:.2;stroke:var(--pc,#3f6b4a);stroke-width:3;animation:dash 1.1s linear infinite}
 .gh.on text{fill:var(--pc,#3f6b4a)}
-#zoom{position:fixed;right:10px;top:46%;display:flex;flex-direction:column;gap:8px;z-index:4}
-#zoom button{width:46px;min-height:46px;padding:0;background:var(--paper) var(--tex) center/512px}
+#mapArea{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+#zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;z-index:4;border:1.5px solid var(--ink2);border-radius:999px;background:rgba(246,241,228,.88);box-shadow:0 1px 4px rgba(29,29,27,.18);overflow:hidden}
+#zoom button{width:40px;min-height:40px;height:40px;padding:0;border:0;border-radius:0;background:transparent;color:var(--ink2)}
+#zoom button+button{border-top:1px solid var(--line)}
 </style>
-<div id="mapWrap"><div id="map"></div></div>
-<div id="zoom" class="hidden"><button onclick="zoom(1)" aria-label="Agrandir"></button><button onclick="zoom(-1)" aria-label="Réduire"></button></div>
+<div id="mapArea"><div id="mapWrap"><div id="map"></div></div>
+<button id="undoFab" class="hidden" onclick="undoAny()" aria-label="Annuler"></button>
+<div id="zoom" class="hidden"><button onclick="zoom(1)" aria-label="Agrandir"></button><button onclick="zoom(-1)" aria-label="Réduire"></button></div></div>
 
 <style>
 #bottom{background:var(--paper) var(--tex) center/512px;border-top:2px solid var(--ink);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);position:relative;z-index:3}
@@ -513,7 +515,7 @@ function showUI() {
   ['hud','bottom','zoom'].forEach(id => document.getElementById(id).classList.remove('hidden'));
   document.getElementById('hud').style.position = 'relative';
   document.getElementById('menuBtn').innerHTML = ic('menu', 24);
-  const z = document.querySelectorAll('#zoom button'); z[0].innerHTML = ic('plus', 22); z[1].innerHTML = ic('minus', 22);
+  const z = document.querySelectorAll('#zoom button'); z[0].innerHTML = ic('plus', 18); z[1].innerHTML = ic('minus', 18);
 }
 
 // ================= Tours =================
@@ -1509,7 +1511,7 @@ function render() {
   // Bouton Annuler à part, sur le côté du plateau, loin de « Fin du tour »
   const fab = document.getElementById('undoFab'), canUndo = !G.over && !G.fight && ((G.undo && G.undo.length) || (G.turnUndo && !G.turn.moves));
   fab.classList.toggle('hidden', !canUndo);
-  if (canUndo) { fab.querySelector('button').innerHTML = ic('undo', 28); fab.querySelector('span').textContent = G.undo && G.undo.length ? 'Annuler' : 'Tour d’avant'; }
+  if (canUndo) fab.innerHTML = ic('undo', 20) + `<span>${G.undo && G.undo.length ? 'Annuler' : 'Tour d’avant'}</span>`;
 }
 // Un simple changement de hauteur (barre de Safari, clavier) ne redessine pas la carte
 window.addEventListener('resize', () => { const w = window.innerWidth; if (!G || Math.abs(w - lastW) < 40) return; lastW = w; render(); });
