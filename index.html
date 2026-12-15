@@ -75,6 +75,7 @@ button svg{flex:none}
 .slots{display:flex;gap:3px}
 .slot{width:28px;height:28px;border:1.8px solid var(--ink);border-radius:5px;background:#fffaf0;display:flex;align-items:center;justify-content:center;position:relative}
 .slot.e{border-style:dashed;border-color:#a39a87;background:transparent}
+.slot.rel{border-color:var(--gold);box-shadow:0 0 0 1.5px var(--gold)}
 .slot b{position:absolute;right:1px;bottom:-1px;font:800 11px/1 var(--text)}
 .gold{display:flex;align-items:center;gap:3px;font:800 19px/1 var(--text);margin-left:auto}
 @media (max-width:440px){#stats{gap:6px;flex-wrap:nowrap}#stats .hearts svg{width:18px;height:18px}#stats .slots{gap:2px}#stats .slot{width:25px;height:25px}#stats .slot svg,#stats .slot img{width:17px!important;height:17px!important}#stats .gold{font-size:17px}}
@@ -263,15 +264,21 @@ const NAMES = ['Horan','Aderyn','Argentus','Xanros','Victorius','Taia','Lysandre
 const THEMES = {
   crypte: { n:'Crypte', names:['La crypte du Roi Pâle','La nécropole de Khem','Les catacombes d’Ossaria'],
     decor:['cercueil','tombe','ossements','statue','autel'],
-    obst:{ n:'une fosse', N:'Fosse', img:'puits', txt:'Une fosse profonde barre la salle.' }, tool:{ n:'une corde', N:'Corde', ic:'rope', txt:'avec ta corde, tu descends et remontes de l’autre côté' },
+    obst:{ n:'une fosse', N:'Fosse', img:'obst/fosse', ok:'Fosse franchie', txt:'Une fosse profonde barre la salle.' }, tool:{ n:'une corde', N:'Corde', img:'corde', g:'f', txt:'avec ta corde, tu descends et remontes de l’autre côté' },
+    obst2:{ n:'une porte scellée', N:'Porte scellée', img:'obst/porte_scellee', ok:'Porte scellée ouverte', txt:'Une porte de tombeau, fermée par des chaînes et des runes.' }, tool2:{ n:'l’amulette du gardien', N:'Amulette', img:'amulette', g:'f', txt:'tu poses l’amulette sur le sceau et les chaînes tombent' },
+    relic:{ k:'eau', n:'l’eau bénite', N:'Eau bénite', img:'eau_benite', g:'f', d:'Une seule fois : gagne un combat sans lancer les dés contre un monstre de force 9 ou moins.' },
     mon:{} },
   mine: { n:'Mine des nains', names:['La mine du Filon Noir','Les forges de Durgrim','Les galeries de Khazrak'],
     decor:['wagonnet','minerai','etai','tonneau','enclume'],
-    obst:{ n:'un éboulis', N:'Éboulis', img:'minerai', txt:'Un éboulis bouche le passage.' }, tool:{ n:'une pioche', N:'Pioche', ic:'pick', txt:'à coups de pioche, tu dégages les rochers' },
+    obst:{ n:'un éboulis', N:'Éboulis', img:'obst/eboulis', ok:'Éboulis dégagé', txt:'Un éboulis bouche le passage.' }, tool:{ n:'une pioche', N:'Pioche', img:'pioche', g:'f', txt:'à coups de pioche, tu dégages les rochers' },
+    obst2:{ n:'une rivière souterraine', N:'Rivière souterraine', img:'obst/riv_droite', river:true, ok:'Rivière traversée', txt:'Une rivière souterraine coule dans la salle.' }, tool2:{ n:'le radeau', N:'Radeau', img:'radeau', g:'m', txt:'tu traverses l’eau sur ton radeau' },
+    relic:{ k:'carte', n:'la carte des galeries', N:'Carte des galeries', img:'carte', g:'f', d:'Une seule fois : va directement dans une salle déjà découverte, sans compter de pas.' },
     mon:{ rat:['Gobelin','m01'], araignee:['Mille-pattes géant','m39'], momie:['Chaman gobelin','m45'], garde:['Orc gardien des clés','m03'], spadassin:['Guerrier orc','m46'], roi:['Chef troll','m15'], mort:['Golem de pierre','m18'] } },
   chateau: { n:'Château hanté', names:['Le château de Valmar','Le donjon de Corbenoire','La forteresse d’Ysmir'],
     decor:['trone','table','banquet','brasero','etagere','ratelier'],
-    obst:{ n:'une herse fermée', N:'Herse', img:'cage', txt:'Une lourde herse ferme la salle.' }, tool:{ n:'une manivelle', N:'Manivelle', ic:'crank', txt:'avec la manivelle, tu remontes la herse' },
+    obst:{ n:'une herse fermée', N:'Herse', img:'obst/herse', ok:'Herse levée', txt:'Une lourde herse ferme la salle.' }, tool:{ n:'une manivelle', N:'Manivelle', img:'manivelle', g:'f', txt:'avec la manivelle, tu remontes la herse' },
+    obst2:{ n:'des toiles géantes', N:'Toiles géantes', img:'obst/toiles', ok:'Toiles brûlées', txt:'D’énormes toiles d’araignée bouchent la salle.' }, tool2:{ n:'une torche', N:'Torche', img:'torche', g:'f', txt:'ta torche brûle les toiles' },
+    relic:{ k:'passe', n:'le passe-partout du geôlier', N:'Passe-partout', img:'passe_partout', g:'m', d:'Ouvre tous les coffres, sans clé, autant de fois que tu veux.' },
     mon:{ rat:['Nuée de chauves-souris','m22'], araignee:['Loup','m23'], momie:['Spectre','m10'], garde:['Geôlier','m41'], spadassin:['Chevalier noir','m47'], roi:['Vampire','m11'], mort:['Gargouille','m19'] } }
 };
 const BASE_MON = JSON.parse(JSON.stringify(MON));
@@ -283,6 +290,7 @@ const WARES = {
   soin:   { n:'Sort de soins', d:'rend 1 cœur (sort)', prix:1 },
   cle:    { n:'Clé', d:'ouvre un coffre', prix:1 },
   outil:  { n:'', d:'', prix:1 },
+  outil2: { n:'', d:'', prix:1 },
   epee:   { n:'Épée +2', d:'arme', prix:2 }
 };
 // Donne aux monstres le nom et le portrait du thème (les forces et le butin ne changent pas)
@@ -291,6 +299,15 @@ function applyTheme(k) {
   for (const m in MON) { MON[m].n = BASE_MON[m].n; MON[m].img = BASE_MON[m].img; if (T.mon[m]) { MON[m].n = T.mon[m][0]; MON[m].img = T.mon[m][1]; } }
 }
 const theme = () => THEMES[G.theme] || THEMES.crypte;
+// Objets du thème : deux outils (n = 1 ou 2), chacun franchit son obstacle, et un objet spécial
+const TOOL = n => n === 2 ? theme().tool2 : theme().tool;
+const OBST = n => n === 2 ? theme().obst2 : theme().obst;
+const hasTool = (p, n) => !!(n === 2 ? p.tool2 : p.tool);
+const setTool = (p, n, v) => { if (n === 2) p.tool2 = v; else p.tool = v; };
+const canPass = (p, t) => !t.obst || hasTool(p, t.obst);
+const relicK = p => p.relic ? theme().relic.k : '';
+const la = o => o.g === 'm' ? 'le' : 'la';
+const objImg = (name, sz = 22, faded) => `<img src="sprites/objets/${name}.png" alt="" width="${sz}" height="${sz}" style="object-fit:contain${faded ? ';opacity:.32;filter:grayscale(1)' : ''}">`;
 const DUNGEONS = ['La crypte du Roi Pâle','La mine du Filon Noir','La nécropole de Khem','Le château de Valmar','Le terrier des Crocs Rouges','Les forges de Durgrim','La tour du mage Aldric'];
 
 const MODES = [
@@ -432,9 +449,9 @@ const undoBtn = () => G.undo && G.undo.length ? `<button class="back" onclick="u
 
 // ================= Bandeaux et conseils =================
 let toastT = 0;
-function toast(text, kind = 'power', ms = 2800) {
+function toast(text, kind = 'power', ms = 2800, pic) {
   const el = document.getElementById('toast');
-  el.className = 'show ' + kind; el.innerHTML = `${kind === 'tip' ? ic('door', 20) : kind === 'tool' ? ic(theme().tool.ic, 20) : ic('dice', 20)}<span>${esc(text)}</span>`;
+  el.className = 'show ' + kind; el.innerHTML = `${kind === 'tip' ? ic('door', 20) : kind === 'tool' ? objImg(pic || theme().tool.img, 24) : ic('dice', 20)}<span>${esc(text)}</span>`;
   clearTimeout(toastT); toastT = setTimeout(() => el.className = '', ms);
 }
 // Conseil de tutoriel : affiché une seule fois (on peut les revoir depuis le menu)
@@ -644,10 +661,11 @@ function previewFight(x, y) {
 }
 function tap(x, y, sure) {
   if (mode === 'heal') return healAt(x, y);
+  if (mode === 'carte') return mapAt(x, y);
   const t = targets().find(o => o.x === x && o.y === y);
   if (!t) return;
   const dest = tileAt(x, y);
-  if (!sure && dest && ((dest.token && MON[dest.token]) || (G.drag && G.drag.x === x && G.drag.y === y)) && !(dest.obst && !cur().tool)) return previewFight(x, y);
+  if (!sure && dest && ((dest.token && MON[dest.token]) || (G.drag && G.drag.x === x && G.drag.y === y)) && canPass(cur(), dest)) return previewFight(x, y);
   pushUndo();
   const p = cur();
   const from = { x: p.x, y: p.y };
@@ -655,14 +673,15 @@ function tap(x, y, sure) {
   let tile, isNew = false;
   if (t.kind === 'new') { tile = createTile(x, y, from); isNew = true; }
   else tile = tileAt(x, y);
-  if (tile.obst && !p.tool) {
+  if (!canPass(p, tile)) {
     // Bloqué par l'obstacle : le pas n'est pas compté
     G.turn.left++; G.turn.moves--;
-    say(`${theme().obst.txt} Il faut ${theme().tool.n} pour passer.`);
+    const O = OBST(tile.obst), T = TOOL(tile.obst);
+    say(`${O.txt} Il faut ${T.n} pour passer.`);
     render(); save();
-    return sheet(`<div class="pic"><img src="sprites/decor/${theme().obst.img}.png" alt="" style="width:120px"></div><h2 class="center">${theme().obst.N}</h2><p class="center">${theme().obst.txt} Il faut ${theme().tool.n} pour passer. Cherche-la dans les autres salles${G.team ? ', ou demande-la à un coéquipier' : ''}.</p><div class="col"><button class="main" onclick="closeSheet()">Compris</button></div>`);
+    return sheet(`<div class="pic"><img src="sprites/${O.img}.png" alt="" style="width:120px"> ${objImg(T.img, 64)}</div><h2 class="center">${O.N}</h2><p class="center">${O.txt} Il faut ${T.n} pour passer. Cherche-${la(T)} dans les autres salles${G.team ? `, ou demande-${la(T)} à un coéquipier` : ''}.</p><div class="col"><button class="main" onclick="closeSheet()">Compris</button></div>`);
   }
-  if (tile.obst) toast(`${theme().obst.N} franchi${theme().obst.N === 'Herse' || theme().obst.N === 'Fosse' ? 'e' : ''} : ${theme().tool.txt}.`, 'tool');
+  if (tile.obst) toast(`${OBST(tile.obst).ok} : ${TOOL(tile.obst).txt}.`, 'tool', 2800, TOOL(tile.obst).img);
   p.x = x; p.y = y;
   if (t.portal) say(`${p.name} passe par le portail.`);
   else if (t.astral) { say(`${p.name} traverse le mur par magie.`); powerToast(p, 'marche astrale, il traverse le mur !'); }
@@ -684,12 +703,19 @@ function createTile(x, y, from) {
   const t = { x, y, type, ex, token: null, floor: [], seed: Math.floor(Math.random() * 1e9), undrawn: type === 'salle' };
   // Obstacle du thème (jamais dans les toutes premières salles) ; l'objet qui le franchit est posé dans d'autres salles
   const nT = Object.keys(G.tiles).length;
-  if (nT > 3 && Math.random() < 0.08) t.obst = 1;
-  else if (type === 'salle' && (G.toolsLeft === undefined ? (G.toolsLeft = 2) : G.toolsLeft) > 0 && nT > 1 && Math.random() < (G.obstSeen ? 0.35 : 0.15)) { t.floor.push({ t:'outil' }); G.toolsLeft--; }
-  if (t.obst) G.obstSeen = true;
+  // Deux obstacles par thème ; chaque outil existe en 2 exemplaires (anciennes sauvegardes : un seul compteur)
+  if (typeof G.toolsLeft !== 'object' || !G.toolsLeft) G.toolsLeft = { 1: G.toolsLeft === undefined || G.toolsLeft === null ? 2 : G.toolsLeft, 2: 2 };
+  if (typeof G.obstSeen !== 'object' || !G.obstSeen) G.obstSeen = { 1: !!G.obstSeen, 2: false };
+  if (nT > 3 && Math.random() < 0.1) t.obst = Math.random() < 0.5 ? 1 : 2;
+  else if (type === 'salle' && nT > 1) { for (const n of shuffle([1, 2])) if (G.toolsLeft[n] > 0 && Math.random() < (G.obstSeen[n] ? 0.3 : 0.1)) { t.floor.push({ t:'outil', n }); G.toolsLeft[n]--; break; } }
+  if (t.obst) G.obstSeen[t.obst] = true;
+  // L'objet spécial du thème : un seul par partie, caché dans une salle (au plus tard vers la 16e)
+  if (!G.relicPlaced && type === 'salle' && !t.obst && nT >= 4 && (Math.random() < 0.1 || nT >= 16)) { t.floor.push({ t:'relique' }); G.relicPlaced = true; }
   // Le marchand s'installe dans une salle, une seule fois par partie (au plus tard vers la 15e salle)
   if (!G.shopPlaced && type === 'salle' && !t.obst && nT >= 5 && (Math.random() < 0.15 || nT >= 14)) {
-    t.shop = shuffle(Object.keys(WARES)).slice(0, 3); t.undrawn = false; t.floor = []; delete t.faille; G.shopPlaced = true;
+    t.shop = shuffle(Object.keys(WARES)).slice(0, 3); t.undrawn = false;
+    if (t.floor.some(it => it.t === 'relique')) G.relicPlaced = false;
+    t.floor = []; delete t.faille; G.shopPlaced = true;
   }
   if (type === 'couloir') {
     const r = Math.random();
@@ -715,7 +741,7 @@ function promised(cx, cy, ax, ay) {
 // Sinon, un passage s'ouvre dans une salle qu'il peut atteindre.
 function unblock(p) {
   if (!G.bag.length) return;
-  const blocked = t => (t.token && MON[t.token]) || (G.drag && G.drag.x === t.x && G.drag.y === t.y) || (t.obst && !p.tool);
+  const blocked = t => (t.token && MON[t.token]) || (G.drag && G.drag.x === t.x && G.drag.y === t.y) || !canPass(p, t);
   const start = here(p), seen = new Set([K(start.x, start.y)]), q = [start], reach = [];
   while (q.length) {
     const t = q.shift(); reach.push(t);
@@ -728,6 +754,20 @@ function unblock(p) {
     const f = Object.keys(DIRS).filter(d => { const nx = t.x + DIRS[d][0], ny = t.y + DIRS[d][1]; return !tileAt(nx, ny) && !promised(nx, ny, t.x, t.y); });
     if (f.length) { t.ex[pick(f)] = 1; G.alert = (G.alert ? G.alert + ' ' : '') + 'Un passage secret s’ouvre : le chemin était bloqué par un monstre.'; return; }
   }
+}
+// Rivière souterraine : droite entre deux portes opposées, virage entre deux portes voisines,
+// source avec une seule porte ; sinon (ou une fois sur cinq) la salle est entièrement sous l'eau
+function riverSvg(t, F, X, Y, C) {
+  const D = ['N', 'E', 'S', 'W'].filter(d => t.ex[d]), rot = { W: 0, N: 90, E: 180, S: 270 };
+  let src = 'salle_inondee', r = 0;
+  if (t.seed % 5 !== 0) {
+    if (D.length === 1) { src = 'riv_source'; r = rot[D[0]]; }
+    else if (D.length === 2 && OPP[D[0]] === D[1]) { src = 'riv_droite'; r = D.includes('W') ? 0 : 90; }
+    else if (D.length === 2) { src = 'riv_virage'; const s = D.join(''); r = s === 'SW' ? 0 : s === 'NW' ? 90 : s === 'NE' ? 180 : 270; }
+  }
+  const id = 'rv' + String(t.x).replace('-', 'm') + '_' + String(t.y).replace('-', 'm');
+  const clip = [...F].map(c => { const [i, j] = c.split(',').map(Number); return `<rect x="${X + i * SUB - .5}" y="${Y + j * SUB - .5}" width="${SUB + 1}" height="${SUB + 1}"/>`; }).join('');
+  return `<clipPath id="${id}">${clip}</clipPath><g clip-path="url(#${id})"><image href="sprites/obst/${src}.png" x="${X}" y="${Y}" width="${C}" height="${C}" preserveAspectRatio="none" transform="rotate(${r} ${X + C / 2} ${Y + C / 2})"/></g>`;
 }
 function frontier() {
   let n = 0;
@@ -749,12 +789,14 @@ function enter(tile, isNew, from) {
 }
 function arrive(tile, isNew) {
   const p = cur();
-  const oi = tile.floor.findIndex(it => it.t === 'outil');
-  if (oi >= 0 && !p.tool) { tile.floor.splice(oi, 1); p.tool = true; say(`${p.name} trouve ${theme().tool.n} ! Elle sert à franchir ${theme().obst.n}.`); toast(`${theme().tool.N} trouvée : elle permet de franchir ${theme().obst.n}.`, 'tool'); hint('outil', `${theme().tool.N} : garde-la, elle permet de passer ${theme().obst.n}. On peut la donner à un coéquipier en mode Ensemble.`); render(); save(); return; }
+  const oi = tile.floor.findIndex(it => it.t === 'outil' && !hasTool(p, it.n || 1));
+  if (oi >= 0) { const n = tile.floor[oi].n || 1, T = TOOL(n), O = OBST(n), Pr = T.g === 'm' ? 'Il' : 'Elle'; tile.floor.splice(oi, 1); setTool(p, n, true); say(`${p.name} trouve ${T.n} ! ${Pr} sert à franchir ${O.n}.`); toast(`${T.N} trouvé${T.g === 'm' ? '' : 'e'} : ${T.g === 'm' ? 'il' : 'elle'} permet de franchir ${O.n}.`, 'tool', 2800, T.img); hint('outil', `${T.N} : garde-${la(T)}, ${T.g === 'm' ? 'il' : 'elle'} permet de passer ${O.n}. Chaque donjon cache deux sortes d’obstacles et leurs objets. On peut les donner à un coéquipier en mode Ensemble.`); render(); save(); }
+  const ri = tile.floor.findIndex(it => it.t === 'relique');
+  if (ri >= 0 && !p.relic) { const R = theme().relic; tile.floor.splice(ri, 1); p.relic = true; say(`${p.name} trouve ${R.n} ! ${R.d}`); render(); save(); sheet(`<div class="pic">${objImg(R.img, 120)}</div><h2 class="center">${R.N}</h2><p class="center">Un objet rare de ce donjon ! ${R.d}</p><div class="col"><button class="main" onclick="closeSheet()">Super !</button></div>`); }
   if (isNew && tile.type === 'couloir') say(tile.fountain ? 'Un couloir avec une fontaine : finis ton tour ici pour te soigner.' : tile.portal ? 'Un couloir avec un portail : il mène aux autres portails.' : 'Un couloir vide.');
   if (tile.token === 'coffre') hint('coffre', 'Un coffre s’ouvre avec une clé. Les clés se gagnent sur le monstre de force 8.');
   if (tile.fountain) hint('fontaine', 'Fontaine : finis ton tour ici pour récupérer tous tes cœurs.');
-  if (tile.token === 'coffre') say(p.key ? 'Un coffre ! Tu as une clé : tu peux l’ouvrir.' : 'Un coffre fermé. Il faut une clé, gagnée sur un squelette gardien.');
+  if (tile.token === 'coffre') say(relicK(p) === 'passe' ? 'Un coffre ! Ton passe-partout l’ouvre.' : p.key ? 'Un coffre ! Tu as une clé : tu peux l’ouvrir.' : 'Un coffre fermé. Il faut une clé, gagnée sur un squelette gardien.');
   if (G.turn.left <= 0 && !G.turn.done) G.msg += ' Plus de déplacements : termine ton tour.';
   render(); save();
 }
@@ -810,7 +852,7 @@ function placeToken(tile, tok, from, rift) {
     tile.token = 'coffre';
     say(rift ? 'Un coffre sort de la faille.' : 'Pas de monstre ici : un coffre.');
     arrive(tile, false);
-    sheet(`<div class="pic">${card('coffre')}</div><h2 class="center">Un coffre</h2><p class="center">${p.key ? 'Tu as une clé : ouvre-le avec le bouton en bas.' : 'Il est fermé. Il faut une clé, gagnée sur un squelette gardien. Tu peux continuer ton chemin.'}</p><div class="col"><button class="main" onclick="closeSheet()">Continuer</button>${undoBtn('Oups, reculer')}</div>`);
+    sheet(`<div class="pic">${card('coffre')}</div><h2 class="center">Un coffre</h2><p class="center">${relicK(p) === 'passe' ? 'Ton passe-partout l’ouvre : utilise le bouton en bas.' : p.key ? 'Tu as une clé : ouvre-le avec le bouton en bas.' : 'Il est fermé. Il faut une clé, gagnée sur un squelette gardien. Tu peux continuer ton chemin.'}</p><div class="col"><button class="main" onclick="closeSheet()">Continuer</button>${undoBtn('Oups, reculer')}</div>`);
     return;
   }
   tile.token = tok;
@@ -852,7 +894,7 @@ function renderFight(rolling) {
     <div class="vs"><div class="who">${heroPor(p, 92)}<div style="margin-top:6px"><b>${esc(p.name)}</b><br><span class="small">armes +${force(p)}${F.prem ? ' · prémonition +1' : ''}</span></div></div><div class="x">contre</div><div class="who">${card(F.mon)}<div style="margin-top:2px"><b>${m.n}</b></div></div></div>`;
   if (!F.dice) {
     h += `<p class="calc">Il faut faire <b style="font-size:22px">plus que ${m.f}</b> avec deux dés et tes armes.${P === 'voleuse' ? '<br><span class="small">La voleuse gagne aussi à égalité.</span>' : ''}</p>
-      <div class="col"><button class="red" onclick="fightRoll()">${ic('dice', 22, 'none', 'var(--paper)')} Lancer les dés</button>${undoBtn('Oups, reculer')}</div>`;
+      <div class="col"><button class="red" onclick="fightRoll()">${ic('dice', 22, 'none', 'var(--paper)')} Lancer les dés</button>${relicK(p) === 'eau' && m.f <= 9 && !F.wake ? `<button onclick="fightHoly()">${objImg('eau_benite', 28)} Eau bénite : victoire sans dés</button>` : ''}${undoBtn('Oups, reculer')}</div>`;
   } else {
     const tot = fightTotal();
     h += `<div class="dice${rolling ? ' rolling' : ''}" id="dice">${dieSvg(F.dice[0])}${dieSvg(F.dice[1])}</div>`;
@@ -900,14 +942,16 @@ function animateRoll(final) {
   step();
 }
 function fightRoll() { G.undo = []; G.turnUndo = null; animateRoll(rollDice()); }
+function fightHoly() { const F = G.fight, p = cur(); if (relicK(p) !== 'eau' || MON[F.mon].f > 9) return; G.undo = []; G.turnUndo = null; p.relic = false; F.holy = true; F.dice = [0, 0]; fightResolve(); }
 function fightReroll() { G.fight.rr = true; G.fight.notes.push('Dés relancés (guerrier).'); animateRoll(rollDice()); }
 function fightSac() { const p = cur(); p.lives--; G.fight.sac = 1; save(); render(); renderFight(); }
 
 function fightResolve() {
   const F = G.fight, p = cur(), m = MON[F.mon], tile = G.tiles[F.k];
-  const tot = fightTotal(), P = pw(p);
+  const P = pw(p), tot = F.holy ? 99 : fightTotal();
   const lines = [];
-  F.calc = { d: F.dice.slice(), txt: `${F.dice[0]} + ${F.dice[1]} (dés) + ${force(p)} (armes)${F.sac ? ' + 1 (sacrifice)' : ''}${F.prem ? ' + 1 (prémonition)' : ''}${F.fire ? ` + ${F.fire} (boule de feu)` : ''} = <b>${tot}</b> contre ${m.f}` };
+  if (F.holy) lines.push(`L’eau bénite fait fuir ${m.n} : victoire sans lancer les dés !`);
+  F.calc = F.holy ? null : { d: F.dice.slice(), txt: `${F.dice[0]} + ${F.dice[1]} (dés) + ${force(p)} (armes)${F.sac ? ' + 1 (sacrifice)' : ''}${F.prem ? ' + 1 (prémonition)' : ''}${F.fire ? ` + ${F.fire} (boule de feu)` : ''} = <b>${tot}</b> contre ${m.f}` };
   if (F.fire) { useSpells(p, 'feu', F.fire); if (P === 'magicien') powerToast(p, 'il garde ses boules de feu !'); lines.push(P === 'magicien' ? 'Le magicien garde ses boules de feu.' : `Boule${F.fire > 1 ? 's' : ''} de feu utilisée${F.fire > 1 ? 's' : ''}.`); }
   let kind;
   if (F.wake) return dragonResolve(F, p, m, tot, P, lines);
@@ -1013,29 +1057,30 @@ function gain(p, L, tile) {
   return '';
 }
 const spellName = k => k === 'feu' ? 'une boule de feu' : k === 'portail' ? 'un portail de guérison' : 'un sort de soins';
-const itemName = it => it.t === 'arme' ? `${it.n} +${it.v}` : it.t === 'cle' ? 'la clé' : it.t === 'outil' ? theme().tool.n : spellName(it.k);
-const itemIc = it => it.t === 'outil' ? ic(theme().tool.ic, 20) : it.t === 'arme' ? ic('sword', 20) : it.t === 'cle' ? ic('key', 20) : it.k === 'feu' ? ic('fire', 20) : it.k === 'portail' ? '<img src="sprites/portail.png" alt="" width="22" height="22">' : ic('heart', 20, '#b3261e');
+const itemName = it => it.t === 'arme' ? `${it.n} +${it.v}` : it.t === 'cle' ? 'la clé' : it.t === 'outil' ? TOOL(it.n || 1).n : it.t === 'relique' ? theme().relic.n : spellName(it.k);
+const itemIc = it => it.t === 'outil' ? objImg(TOOL(it.n || 1).img, 24) : it.t === 'relique' ? objImg(theme().relic.img, 24) : it.t === 'arme' ? ic('sword', 20) : it.t === 'cle' ? ic('key', 20) : it.k === 'feu' ? ic('fire', 20) : it.k === 'portail' ? '<img src="sprites/portail.png" alt="" width="22" height="22">' : ic('heart', 20, '#b3261e');
 const nSpell = (p, k) => p.spells.filter(x => x === k).length;
 // Enlève n sorts d'un type (usage unique), sauf pour le magicien qui les garde
 function useSpells(p, k, n) { if (pw(p) === 'magicien' && k !== 'portail') return; for (let i = 0; i < n; i++) { const j = p.spells.indexOf(k); if (j >= 0) p.spells.splice(j, 1); } }
 function canTake(p, it) {
   if (it.t === 'arme') return p.weapons.length < 2 || p.weapons[p.weapons.length - 1].v < it.v;
   if (it.t === 'cle') return !p.key;
-  if (it.t === 'outil') return !p.tool;
+  if (it.t === 'outil') return !hasTool(p, it.n || 1);
+  if (it.t === 'relique') return !p.relic;
   return p.spells.length < 3;
 }
 
 // ================= Actions de la salle =================
 // ================= Le marchand =================
-const wareName = k => k === 'outil' ? theme().tool.N : WARES[k].n;
-const wareDesc = k => k === 'outil' ? `pour franchir ${theme().obst.n}` : WARES[k].d;
-const wareIc = k => k === 'potion' ? heartIc(true, 26) : k === 'feu' ? ic('fire', 26, '#e9b44c') : k === 'soin' ? ic('heart', 26, 'none', '#b3261e') : k === 'cle' ? ic('key', 26) : k === 'outil' ? ic(theme().tool.ic, 26) : ic('sword', 26);
+const wareName = k => k === 'outil' ? TOOL(1).N : k === 'outil2' ? TOOL(2).N : WARES[k].n;
+const wareDesc = k => k === 'outil' ? `pour franchir ${OBST(1).n}` : k === 'outil2' ? `pour franchir ${OBST(2).n}` : WARES[k].d;
+const wareIc = k => k === 'potion' ? heartIc(true, 26) : k === 'feu' ? ic('fire', 26, '#e9b44c') : k === 'soin' ? ic('heart', 26, 'none', '#b3261e') : k === 'cle' ? ic('key', 26) : k === 'outil' ? objImg(TOOL(1).img, 30) : k === 'outil2' ? objImg(TOOL(2).img, 30) : ic('sword', 26);
 function canBuy(p, k) {
   if (score(p) < WARES[k].prix) return 'pas assez de trésor';
   if (k === 'potion' && p.lives >= 5) return 'tu as déjà tous tes cœurs';
   if ((k === 'feu' || k === 'soin') && p.spells.length >= 3) return 'déjà 3 sorts';
   if (k === 'cle' && p.key) return 'tu as déjà une clé';
-  if (k === 'outil' && p.tool) return 'tu l’as déjà';
+  if ((k === 'outil' && p.tool) || (k === 'outil2' && p.tool2)) return 'tu l’as déjà';
   if (k === 'epee' && p.weapons.length >= 2 && p.weapons[1].v >= 2) return 'tes armes sont déjà meilleures';
   return '';
 }
@@ -1058,6 +1103,7 @@ function buy(i) {
   else if (k === 'feu' || k === 'soin') p.spells.push(k);
   else if (k === 'cle') p.key = true;
   else if (k === 'outil') p.tool = true;
+  else if (k === 'outil2') p.tool2 = true;
   else { p.weapons.push({ n:'Épée', v:2 }); p.weapons.sort((a, b) => b.v - a.v); if (p.weapons.length > 2) { const w = p.weapons.pop(); t.floor.push({ t:'arme', n: w.n, v: w.v }); } }
   t.shop.splice(i, 1);
   say(`${p.name} achète ${wareName(k).toLowerCase()} à ${MERCHANT.n}.`);
@@ -1067,14 +1113,16 @@ function buy(i) {
 
 function openChest() {
   const p = cur(), t = here(p);
-  p.key = false; t.token = null; p.tr.push(1);
+  const passe = relicK(p) === 'passe';
+  if (!passe) p.key = false;
+  t.token = null; p.tr.push(1);
   // Objet rare : un coffre sur quatre contient aussi un portail de guérison
   let rare = '';
   if (Math.random() < 0.25) {
     if (p.spells.length < 3) { p.spells.push('portail'); rare = 'Au fond du coffre : un portail de guérison ! Il téléporte sur une fontaine et rend tous les cœurs. Usage unique.'; }
     else { t.floor.push({ t:'sort', k:'portail' }); rare = 'Au fond du coffre : un portail de guérison, mais il a déjà 3 sorts. Il reste par terre.'; }
   }
-  say(`${p.name} ouvre le coffre : +1 trésor. La clé est utilisée.${rare ? ' ' + rare : ''}`);
+  say(`${p.name} ouvre le coffre : +1 trésor. ${passe ? 'Le passe-partout sert encore.' : 'La clé est utilisée.'}${rare ? ' ' + rare : ''}`);
   G.turn.done = true; render(); save();
   sheet(`<div class="pic" style="position:relative"><img class="chestfx" src="sprites/butin.png" alt="" style="width:150px">${calm() ? '' : Array.from({ length: 10 }, (_, i) => `<i class="spark" style="left:50%;top:50%;--dx:${Math.round(Math.cos(i * .63) * 110)}px;--dy:${Math.round(Math.sin(i * .63) * 80)}px;animation-delay:${.15 + (i % 3) * .08}s"></i>`).join('')}</div><h2 class="center">Coffre ouvert</h2><p class="center">+1 point de trésor. ${esc(p.name)} a ${num(score(p))} point(s).</p>${rare ? `<div class="box frame" style="display:flex;gap:10px;align-items:center"><img src="sprites/portail.png" alt="" style="width:64px;flex:none"><p style="margin:0">${rare}</p></div>` : ''}<div class="col"><button class="main" onclick="closeSheet();endTurn()">Fin du tour</button></div>`);
 }
@@ -1085,6 +1133,8 @@ function takeItem(i) {
   let txt = '';
   if (it.t === 'arme') { p.weapons.push({ n: it.n, v: it.v }); p.weapons.sort((a, b) => b.v - a.v); if (p.weapons.length > 2) { const w = p.weapons.pop(); t.floor.push({ t:'arme', n: w.n, v: w.v }); txt = ` Il laisse ${w.n} +${w.v} par terre.`; } }
   else if (it.t === 'cle') p.key = true;
+  else if (it.t === 'outil') setTool(p, it.n || 1, true);
+  else if (it.t === 'relique') p.relic = true;
   else p.spells.push(it.k);
   say(`${p.name} ramasse ${itemName(it)}.${txt} Son tour est fini.`);
   G.turn.done = true; render(); save();
@@ -1109,11 +1159,21 @@ function healAt(x, y) {
   say(`${p.name} traverse le portail de guérison : 5 cœurs. Il peut encore se déplacer.`);
   render(); save();
 }
-function cancelPortal() { mode = null; say('Portail annulé.'); render(); }
+function cancelPortal() { const c = mode === 'carte'; mode = null; say(c ? 'Tu ranges la carte.' : 'Portail annulé.'); render(); }
+// Carte des galeries (mine) : une fois, aller dans une salle déjà découverte sans compter de pas
+const mapOk = (p, t) => !(t.x === p.x && t.y === p.y) && !(t.token && MON[t.token]) && !(G.drag && G.drag.x === t.x && G.drag.y === t.y) && canPass(p, t);
+function useMap() { mode = 'carte'; say('Carte des galeries : touche une salle déjà découverte entourée de ta couleur.'); render(); }
+function mapAt(x, y) {
+  const p = cur(), t = tileAt(x, y); if (!t || !mapOk(p, t)) return;
+  pushUndo();
+  p.x = x; p.y = y; p.relic = false; mode = null;
+  say(`${p.name} suit la carte des galeries et arrive dans la salle. Il peut encore se déplacer.`);
+  arrive(t, false);
+}
 const healLeft = p => nSpell(p, 'soin') - (pw(p) === 'magicien' ? (G.turn.soin || 0) : 0);
 // Équipe : donner un objet à un héros dans la même salle (ne termine pas le tour)
 const mates = p => G.players.filter(q => q !== p && active(q) && q.x === p.x && q.y === p.y);
-function myItems(p) { return [...p.weapons.map(w => ({ t:'arme', n: w.n, v: w.v })), ...(p.key ? [{ t:'cle' }] : []), ...(p.tool ? [{ t:'outil' }] : []), ...p.spells.map(k => ({ t:'sort', k }))]; }
+function myItems(p) { return [...p.weapons.map(w => ({ t:'arme', n: w.n, v: w.v })), ...(p.key ? [{ t:'cle' }] : []), ...(p.tool ? [{ t:'outil', n: 1 }] : []), ...(p.tool2 ? [{ t:'outil', n: 2 }] : []), ...(p.relic ? [{ t:'relique' }] : []), ...p.spells.map(k => ({ t:'sort', k }))]; }
 function openGive() {
   const p = cur(), its = myItems(p);
   let h = `<h2 class="center">Donner un objet</h2>`;
@@ -1126,7 +1186,8 @@ function give(id, i) {
   pushUndo();
   if (it.t === 'arme') { p.weapons.splice(p.weapons.findIndex(w => w.n === it.n && w.v === it.v), 1); q.weapons.push({ n: it.n, v: it.v }); q.weapons.sort((a, b) => b.v - a.v); if (q.weapons.length > 2) { const w = q.weapons.pop(); p.weapons.push(w); } }
   else if (it.t === 'cle') { p.key = false; q.key = true; }
-  else if (it.t === 'outil') { p.tool = false; q.tool = true; }
+  else if (it.t === 'outil') { setTool(p, it.n, false); setTool(q, it.n, true); }
+  else if (it.t === 'relique') { p.relic = false; q.relic = true; }
   else { p.spells.splice(p.spells.indexOf(it.k), 1); q.spells.push(it.k); }
   say(`${p.name} donne ${itemName(it)} à ${q.name}.`);
   closeSheet(); render(); save();
@@ -1174,7 +1235,7 @@ function openMenu() {
     <h3>Rappel des règles</h3>
     <p class="small">Quatre déplacements par tour. Entrer dans une nouvelle salle : on pioche un jeton. Contre un monstre, on lance deux dés et on ajoute ses armes : il faut faire plus que sa force. Gagné : on prend son butin et le tour s’arrête. Égalité ou perdu : on recule, et on perd un cœur si on a perdu. Un coffre s’ouvre avec une clé. Les sorts servent une seule fois (sauf pour le magicien) : la boule de feu donne +1 en combat, le sort de soins rend 1 cœur. Rare : un coffre sur quatre cache un portail de guérison (téléporte sur une fontaine et rend tous les cœurs, une seule fois, même pour le magicien). Finir son tour sur une fontaine soigne. Les portails se relient entre eux. Une faille fait sortir un monstre à chaque visite.</p>
     <h3>Mode ${esc((MODES.find(m => m.k === G.mode) || MODES[0]).n)}</h3><p class="small">${G.mode === 'dragon' ? `Pillez le donjon : le dragon dort et son jeton ne sort pas dans les ${DRAGON.minDraws} premières salles. Quand on le pioche, il se réveille et il faut l’affronter. Ensuite, il avance de ${DRAGON.speed} salles par manche vers le héros le plus proche. S’il vous rattrape (ou si vous entrez chez lui), combat contre lui : gagné, il est étourdi 2 manches ; perdu, vous perdez 1 cœur et 1 trésor. À 0 cœur, vous êtes capturé et perdez tout. On sort par l’entrée ou par un escalier, avec le bouton « Sortir du donjon ». Seuls les trésors sortis comptent.${G.team ? ' En équipe, on additionne les trésors, on peut se donner des objets, et la momie maudit celui qui la bat.' : ' Le plus riche des héros sortis gagne.'}` : 'Le dragon met fin à la partie ; le plus gros trésor gagne.'}</p>
-    <h3>${esc(theme().n)}</h3><p class="small">${esc(theme().obst.txt)} On ne peut y entrer qu’avec ${esc(theme().tool.n)}, cachée dans une autre salle. Les monstres ont la même force que sur la planche, mais changent de visage selon le donjon.</p>
+    <h3>${esc(theme().n)}</h3><p class="small">Deux obstacles : ${esc(OBST(1).n)} (il faut ${esc(TOOL(1).n)}) et ${esc(OBST(2).n)} (il faut ${esc(TOOL(2).n)}). Ces objets sont cachés dans d’autres salles. Objet spécial à trouver : ${esc(theme().relic.n)}. ${esc(theme().relic.d)} Les monstres ont la même force que sur la planche, mais changent de visage selon le donjon.</p>
     <h3>Le marchand</h3><p class="small">${MERCHANT.n} s’installe dans une salle pour toute la partie, avec trois objets à vendre, payés en points de trésor (1 point, ou 2 pour l’épée). On peut revenir le voir ; chaque objet vendu disparaît.</p>
     <h3>Journal</h3><p class="small">${G.log.slice(-8).reverse().map(esc).join('<br>')}</p>
     <div class="col"><button class="main" onclick="closeSheet()">Fermer</button><button onclick="resetHints()">Revoir les conseils</button><button onclick="confirmNew()">Nouvelle partie</button></div>`);
@@ -1184,7 +1245,8 @@ function confirmNew() {
 }
 // Emplacements d'inventaire, dessinés comme sur la fiche à imprimer
 function slotHtml(kind, item) {
-  if (kind === 'outil') return item ? `<div class="slot" title="${theme().tool.N}">${ic(theme().tool.ic, 20)}</div>` : `<div class="slot e" title="${theme().tool.N}">${ic(theme().tool.ic, 18, 'none', '#b5ac99')}</div>`;
+  if (kind === 'outil' || kind === 'outil2') { const T = TOOL(kind === 'outil2' ? 2 : 1); return `<div class="slot${item ? '' : ' e'}" title="${T.N}">${objImg(T.img, 22, !item)}</div>`; }
+  if (kind === 'relique') return item ? `<div class="slot rel" title="${theme().relic.N}">${objImg(theme().relic.img, 22)}</div>` : '';
   if (kind === 'arme') return item ? `<div class="slot">${ic('sword', 20)}<b>${item.v}</b></div>` : `<div class="slot e">${ic('sword', 18, 'none', '#b5ac99')}</div>`;
   if (kind === 'cle') return item ? `<div class="slot">${ic('key', 20)}</div>` : `<div class="slot e">${ic('key', 18, 'none', '#b5ac99')}</div>`;
   return item ? `<div class="slot" title="${item === 'feu' ? 'Boule de feu' : item === 'portail' ? 'Portail de guérison' : 'Sort de soins'}">${item === 'feu' ? ic('fire', 21, '#e9b44c') : item === 'portail' ? '<img src="sprites/portail.png" alt="" style="width:88%">' : ic('heart', 19, '#b3261e')}</div>` : `<div class="slot e">${ic('scroll', 18, 'none', '#b5ac99')}</div>`;
@@ -1356,7 +1418,7 @@ function render() {
   document.getElementById('steps').innerHTML = [0,1,2,3].map(i => ic('foot', 20, i < left ? 'var(--ink)' : 'none', i < left ? 'var(--ink)' : '#b5ac99')).join('');
   document.getElementById('steps').setAttribute('aria-label', left + ' déplacements');
   const w = p.weapons;
-  document.getElementById('stats').innerHTML = `${heartsRow(p, 21)}<span class="slots">${slotHtml('arme', w[0])}${slotHtml('arme', w[1])}${slotHtml('cle', p.key)}${slotHtml('outil', p.tool)}${slotHtml('sort', p.spells[0])}${slotHtml('sort', p.spells[1])}${slotHtml('sort', p.spells[2])}</span><span class="gold">${ic('chest', 22)}${num(score(p))}</span>`;
+  document.getElementById('stats').innerHTML = `${heartsRow(p, 21)}<span class="slots">${slotHtml('arme', w[0])}${slotHtml('arme', w[1])}${slotHtml('cle', p.key)}${slotHtml('outil', p.tool)}${slotHtml('outil2', p.tool2)}${slotHtml('relique', p.relic)}${slotHtml('sort', p.spells[0])}${slotHtml('sort', p.spells[1])}${slotHtml('sort', p.spells[2])}</span><span class="gold">${ic('chest', 22)}${num(score(p))}</span>`;
   const mb = document.getElementById('modeBar');
   if (G.mode === 'dragon') { const d = dragonDist(); mb.innerHTML = `<div class="wake"><img class="por" src="sprites/pions/${DRAGON.img}.png" alt="" style="width:24px;height:24px;box-shadow:0 0 0 2px ${G.drag ? '#9c2a1e' : '#1d1d1b'}"><span>${!G.drag ? 'Le dragon dort quelque part…' : G.drag.stun ? `Le dragon est étourdi (${G.drag.stun} manche${G.drag.stun > 1 ? 's' : ''})` : d === 0 ? 'Le dragon est dans ta salle !' : d != null ? `<b style="color:var(--blood)">Le dragon est réveillé</b> : à ${d} salle${d > 1 ? 's' : ''}` : 'Le dragon est réveillé'}</span>${team() ? `<span style="margin-left:auto">Équipe ${ic('chest', 16)} <b class="nb">${num(G.players.reduce((s, q) => s + score(q), 0))}</b></span>` : ''}</div>`; }
   else mb.innerHTML = '';
@@ -1365,20 +1427,21 @@ function render() {
   pe.innerHTML = p.cursed ? `${ic('skull', 18, 'none', 'var(--blood)')} Maudit : pouvoir perdu jusqu’à la fontaine` : `Pouvoir : ${HR.s}`;
   // Tous les autres héros, toujours visibles, avec ce qui a changé pendant ce tour
   const snap = G.snap || {};
-  const minis = q => `<span class="slots">${slotHtml('arme', q.weapons[0])}${slotHtml('arme', q.weapons[1])}${slotHtml('cle', q.key)}${slotHtml('outil', q.tool)}${slotHtml('sort', q.spells[0])}${slotHtml('sort', q.spells[1])}${slotHtml('sort', q.spells[2])}</span>`;
+  const minis = q => `<span class="slots">${slotHtml('arme', q.weapons[0])}${slotHtml('arme', q.weapons[1])}${slotHtml('cle', q.key)}${slotHtml('outil', q.tool)}${slotHtml('outil2', q.tool2)}${slotHtml('relique', q.relic)}${slotHtml('sort', q.spells[0])}${slotHtml('sort', q.spells[1])}${slotHtml('sort', q.spells[2])}</span>`;
   document.getElementById('others').innerHTML = G.players.filter(q => q !== p).map(q => `<div class="orow${active(q) ? '' : ' off'}">${heroPor(q, 24)}<span class="nm" style="color:${q.color}">${esc(q.name)}${q.cursed ? ' ' + ic('skull', 14, 'none', 'var(--blood)') : ''}</span>${active(q) ? heartsRow(q, 13) : `<span class="small">${q.captured ? 'capturé' : 'sorti'}</span>`}<span class="st">${ic('chest', 15)}${num(score(q))}</span>
     <div class="l2">${active(q) ? minis(q) : ''}${badges(deltas(q, snap[q.id]))}</div></div>`).join('');
   // Grand écran : une fiche complète par héros, côte à côte
   document.getElementById('cards').innerHTML = G.players.map(q => { const H = heroOf(q), me = q === p; return `<div class="pc frame${me ? ' me' : ''}${active(q) ? '' : ' off'}" onclick="${me ? 'showHero()' : ''}">${me ? '<span class="tag">À toi de jouer</span>' : ''}
     <div class="hd">${heroPor(q, me ? 58 : 48)}<div style="min-width:0;flex:1"><div class="nm" style="color:${q.color}">${esc(q.name)}</div><div class="rl">${H.n}${active(q) ? '' : q.captured ? ' · capturé' : ' · sorti'}</div></div>${me ? `<div style="display:flex">${[0,1,2,3].map(i => ic('foot', 18, i < left ? 'var(--ink)' : 'none', i < left ? 'var(--ink)' : '#b5ac99')).join('')}</div>` : ''}</div>
     <div class="rw">${heartsRow(q, 19)}<span class="gold" style="margin-left:auto">${ic('chest', 20)}${num(score(q))}</span></div>
-    <div class="rw">${slotHtml('arme', q.weapons[0])}${slotHtml('arme', q.weapons[1])}${slotHtml('cle', q.key)}${slotHtml('outil', q.tool)}${slotHtml('sort', q.spells[0])}${slotHtml('sort', q.spells[1])}${slotHtml('sort', q.spells[2])}${badges(deltas(q, snap[q.id]))}</div>
+    <div class="rw">${slotHtml('arme', q.weapons[0])}${slotHtml('arme', q.weapons[1])}${slotHtml('cle', q.key)}${slotHtml('outil', q.tool)}${slotHtml('outil2', q.tool2)}${slotHtml('relique', q.relic)}${slotHtml('sort', q.spells[0])}${slotHtml('sort', q.spells[1])}${slotHtml('sort', q.spells[2])}${badges(deltas(q, snap[q.id]))}</div>
     <div class="pw${q.cursed ? ' off' : ''}">${q.cursed ? 'Maudit : pouvoir perdu jusqu’à la fontaine' : 'Pouvoir : ' + H.s}</div></div>`; }).join('');
   document.getElementById('myDelta').innerHTML = badges(deltas(p, snap[p.id]));
 
   // Carte : chaque case du jeu est une salle de 5 × 5 dalles gravées, entourée de roche hachurée
   const tg = targets(), tgK = new Set(tg.map(o => K(o.x, o.y)));
   if (mode === 'heal') Object.values(G.tiles).filter(t => t.fountain).forEach(t => tgK.add(K(t.x, t.y)));
+  if (mode === 'carte') Object.values(G.tiles).filter(t => mapOk(p, t)).forEach(t => tgK.add(K(t.x, t.y)));
   const ghosts = new Set();
   for (const t of Object.values(G.tiles)) for (const d in DIRS) { const nx = t.x + DIRS[d][0], ny = t.y + DIRS[d][1]; if (t.ex[d] && !tileAt(nx, ny)) ghosts.add(K(nx, ny)); }
   const all = [...Object.keys(G.tiles), ...ghosts].map(k => k.split(',').map(Number));
@@ -1415,6 +1478,7 @@ function render() {
         walls += wallSeg(x1, y1, d === 'N' || d === 'S' ? x2 : x1, d === 'E' || d === 'W' ? y2 : y1);
       }
     }
+    if (t.obst && OBST(t.obst).river) floor += riverSvg(t, F, X, Y, C);
     // Objets et pions dans la salle
     const spots = spotsOf(t), used = new Set();
     const at = c => { used.add(c); const [i, j] = c.split(',').map(Number); return [X + (i + .5) * SUB, Y + (j + .5) * SUB]; };
@@ -1423,8 +1487,8 @@ function render() {
     const img = (c, src, sz) => { if (!c) return ''; const [x, y] = at(c); return `<image href="sprites/${src}" x="${x - sz / 2}" y="${y - sz / 2}" width="${sz}" height="${sz}"/>`; };
     // Décor du thème, dans les coins (jamais devant une porte)
     if (t.type === 'salle') { const Rr = rng(t.seed + 11), D = theme().decor, nd = 1 + (Rr() < .5 ? 1 : 0); for (let k = 0; k < nd; k++) { const c = spots.slice().reverse().find(c => !used.has(c) && !c.split(',').includes('2') && Rr() < .7); if (c) marks += img(c, 'decor/' + D[Math.floor(Rr() * D.length)] + '.png', SUB * 1.25); } }
-    if (t.obst) marks += img('2,2', 'decor/' + theme().obst.img + '.png', SUB * 2.2);
-    if (t.floor.some(it => it.t === 'outil')) { const c = corner(); if (c) { const [x, y] = at(c); marks += `<circle cx="${x}" cy="${y}" r="${SUB * .55}" fill="#f6f1e4" stroke="#b8862b" stroke-width="2.5"/><g transform="translate(${x - SUB * .4} ${y - SUB * .4}) scale(${SUB * .8 / 24})" fill="none" stroke="#1d1d1b" stroke-width="2" stroke-linecap="round">${IC[theme().tool.ic]}</g>`; } }
+    if (t.obst && !OBST(t.obst).river) marks += img('2,2', OBST(t.obst).img + '.png', SUB * 2.2);
+    for (const it of t.floor.filter(it => it.t === 'outil' || it.t === 'relique')) { const c = corner(); if (c) { const [x, y] = at(c), r = SUB * .6, src = it.t === 'outil' ? TOOL(it.n || 1).img : theme().relic.img; marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#f6f1e4" stroke="#b8862b" stroke-width="2.5"/><image href="sprites/objets/${src}.png" x="${x - r * .8}" y="${y - r * .8}" width="${r * 1.6}" height="${r * 1.6}"/>`; } }
     if (t.shop) { const c = used.has('2,2') ? free() : '2,2'; if (c) { const [x, y] = at(c), r = SUB * .72; marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#b8862b" stroke="#1d1d1b" stroke-width="2"/><image href="sprites/pions/${MERCHANT.img}.png" x="${x - r * .86}" y="${y - r * .86}" width="${r * 1.72}" height="${r * 1.72}"/>${t.shop.length ? `<circle cx="${x + r * .8}" cy="${y + r * .7}" r="${SUB * .34}" fill="#f6f1e4" stroke="#b8862b" stroke-width="1.5"/><text x="${x + r * .8}" y="${y + r * .72}" font-size="${SUB * .44}" class="ini" style="fill:#1d1d1b">${t.shop.length}</text>` : ''}`; } }
     if (t.token === 'coffre') marks += img(used.has('2,2') ? free() : '2,2', 'coffre.png', SUB * 1.5);
     else if (t.token) {
@@ -1441,7 +1505,7 @@ function render() {
     if (G.mode === 'dragon' && t.type === 'depart') marks += img(free(), 'entree_escalier.png', SUB * 1.6);
     if (G.drag && G.drag.x === t.x && G.drag.y === t.y) { const c = used.has('2,2') ? free() : '2,2'; if (c) { const [x, y] = at(c), r = SUB * .8; marks += `<circle cx="${x}" cy="${y}" r="${r}" fill="#9c2a1e" stroke="#1d1d1b" stroke-width="2.5"/><image href="sprites/pions/${DRAGON.img}.png" x="${x - r * .86}" y="${y - r * .86}" width="${r * 1.72}" height="${r * 1.72}"/>`; } }
     if (t.faille) { const c = corner(); if (c) { const [x, y] = at(c); marks += `<path d="M${x - SUB * .35} ${y - SUB * .45} L${x + SUB * .05} ${y - SUB * .05} L${x - SUB * .1} ${y + SUB * .05} L${x + SUB * .35} ${y + SUB * .45}" fill="none" stroke="#1d1d1b" stroke-width="${SUB * .14}" stroke-linecap="round" stroke-linejoin="round"/>`; } }
-    if (t.floor.some(it => it.t !== 'outil')) marks += img(corner(), 'butin.png', SUB * 1.05);
+    if (t.floor.some(it => it.t !== 'outil' && it.t !== 'relique')) marks += img(corner(), 'butin.png', SUB * 1.05);
     for (const q of G.players.filter(q => active(q) && q.x === t.x && q.y === t.y)) {
       const c = q === p && !used.has('2,2') ? '2,2' : free(); if (!c) continue;
       const [x, y] = at(c), r = SUB * (q === p ? .66 : .5);
@@ -1493,8 +1557,10 @@ function render() {
   const t = here(p), A = [];
   if (!G.over && !G.fight) {
     if (mode === 'heal') A.push(`<button onclick="cancelPortal()">Annuler le portail</button>`);
+    if (mode === 'carte') A.push(`<button onclick="cancelPortal()">Ranger la carte</button>`);
     else if (!G.turn.done) {
-      if (t.token === 'coffre' && p.key) A.push(`<button class="go" onclick="openChest()">${ic('key', 20, 'none', 'var(--paper)')} Ouvrir le coffre</button>`);
+      if (t.token === 'coffre' && (p.key || relicK(p) === 'passe')) A.push(`<button class="go" onclick="openChest()">${relicK(p) === 'passe' ? objImg('passe_partout', 24) : ic('key', 20, 'none', 'var(--paper)')} Ouvrir le coffre</button>`);
+      if (relicK(p) === 'carte' && mode !== 'carte') A.push(`<button onclick="useMap()">${objImg('carte', 26)} Carte des galeries</button>`);
       t.floor.forEach((it, i) => A.push(`<button ${canTake(p, it) ? '' : 'disabled'} onclick="takeItem(${i})">${itemIc(it)} Ramasser ${itemName(it)}</button>`));
       if (nSpell(p, 'portail') > 0 && (p.lives < 5 || p.cursed)) A.push(`<button onclick="usePortal()"><img src="sprites/portail.png" alt="" width="24" height="24"> Portail de guérison</button>`);
       if (healLeft(p) > 0 && p.lives < 5) A.push(`<button onclick="castHeal()">${ic('heart', 20, '#b3261e')} Sort de soins (+1 cœur)</button>`);
