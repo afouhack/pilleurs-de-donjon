@@ -880,15 +880,19 @@ function tap(x, y, sure) {
 }
 
 // Nouvelle salle. Parcours unique : elle ne s'ouvre que vers celle d'où l'on vient.
+const LOOP_P = 0.2;
 function createTile(x, y, from) {
-  const ex = {};
+  const ex = {}; let loops = 0;
   for (const d in DIRS) {
     const nx = x + DIRS[d][0], ny = y + DIRS[d][1], n = tileAt(nx, ny);
     if (n && nx === from.x && ny === from.y) ex[d] = 1;
+    // Salle voisine déjà connue : parfois un passage s'ouvre entre les deux, ce qui forme une boucle
+    else if (n && (n.ex[OPP[d]] || Math.random() < LOOP_P)) { ex[d] = 1; n.ex[OPP[d]] = 1; loops++; }
     else if (n) { ex[d] = 0; n.ex[OPP[d]] = 0; }
     // Pas de porte vers une case inconnue qu'une autre porte vise déjà : ainsi aucune porte ne disparaît plus tard
     else ex[d] = !promised(nx, ny, x, y) && Math.random() < 0.5 ? 1 : 0;
   }
+  if (loops) toast(loops > 1 ? 'Des passages relient cette salle à des salles déjà connues : de nouveaux raccourcis !' : 'Un passage relie cette salle à une salle déjà connue : un raccourci !', 'tip', 3200);
   const type = Math.random() < 0.55 ? 'salle' : 'couloir';
   const t = { x, y, type, ex, token: null, floor: [], seed: Math.floor(Math.random() * 1e9), undrawn: type === 'salle' };
   // Obstacle du thème (jamais dans les toutes premières salles) ; l'objet qui le franchit est posé dans d'autres salles
